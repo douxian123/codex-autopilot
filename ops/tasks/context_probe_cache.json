@@ -1,25 +1,4 @@
 {
- "codex/converge-682f47bfd5@6c86bc01cfb8d61573a7039ef2e5d6458440665d@fbb7bb9882294f75bd7ffcef08c8d92292831478": {
-  "conflict_files": [
-   "CONTEXT.md",
-   "docs/PREVIEW.md",
-   "install.sh",
-   "ops/central_daemon.py",
-   "ops/kgctl.py",
-   "ops/panel_logic_check.py",
-   "ops/panel_render_check.py",
-   "ops/selftest.py",
-   "ops/test-ledger-identity-collision.py",
-   "ops/truthctl.py",
-   "plugin/.codex-plugin/plugin.json",
-   "plugin/ui/panel.html"
-  ],
-  "unresolved_marker_files": []
- },
- "codex/session-history-guard-20261125@36b6b4fba7f862fce33036d1733b111cea419e33@7ec1f9475354232e373872b9b5a86bd7102090df": {
-  "conflict_files": [],
-  "unresolved_marker_files": []
- },
  "codex/converge-d6c50f03d9@b2d073fd1f9a31c0cd1cac0872b524fdbab626c2@7ec1f9475354232e373872b9b5a86bd7102090df": {
   "conflict_files": [],
   "unresolved_marker_files": [
@@ -1809,6 +1788,24 @@
   "unresolved_marker_files": []
  },
  "codex/converge-d218251f8b@c35fff1b4e295690f07f00f14ac503adf36e7696@f28241215249576ac0e3342af68a073cc4cdc4fb": {
+  "conflict_files": [
+   "docs/PRODUCT_CONTRACT.md"
+  ],
+  "unresolved_marker_files": []
+ },
+ "codex/converge-d6c50f03d9@b2d073fd1f9a31c0cd1cac0872b524fdbab626c2@4a06ffac4a328c71b2e6da0f4a8b47aecf1876db": {
+  "conflict_files": [
+   "docs/PRODUCT_MAINLINE.md",
+   "docs/PROJECT_CONSTITUTION.md",
+   "docs/PROJECT_STATUS.md",
+   "ops/tasks/conflict_burden.json",
+   "ops/tasks/diff_probe_cache.json",
+   "ops/tasks/resolve.json",
+   "plugin/.codex-plugin/plugin.json"
+  ],
+  "unresolved_marker_files": []
+ },
+ "codex/converge-d218251f8b@c35fff1b4e295690f07f00f14ac503adf36e7696@4a06ffac4a328c71b2e6da0f4a8b47aecf1876db": {
   "conflict_files": [
    "docs/PRODUCT_CONTRACT.md"
   ],
