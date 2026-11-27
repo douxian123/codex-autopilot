@@ -1,12 +1,4 @@
 {
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@cbd900045f32fb836aeef56111ce30203ac8827e": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@4068d76866ca45f56d82f88bf7344654cd47530d": {
-  "files": 4,
-  "lines": 5372
- },
  "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@16e0063b9e56e310bde5bbc23f1f76db796bebd1": {
   "files": 4,
   "lines": 5372
@@ -2398,5 +2390,13 @@
  "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@2028b5c805b0ca503d39c91d5478ef6cebad88c8": {
   "files": 4,
   "lines": 5372
+ },
+ "codex/guard-release-version-20261119@9994dede77319360645bb7307f8d192d32fc7e69@ad2883babd679d4907919b3458ac798a51b9b59a": {
+  "files": 3,
+  "lines": 13
+ },
+ "codex/release-124-truthctl-runtime-20261122@39e745af6b9fc4102f82b1f384336b79b3279e89@ad2883babd679d4907919b3458ac798a51b9b59a": {
+  "files": 6,
+  "lines": 263
  }
 }
