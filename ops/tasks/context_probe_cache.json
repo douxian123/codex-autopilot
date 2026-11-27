@@ -1,18 +1,4 @@
 {
- "codex/converge-e87af5f335@6875a09c76fba364d96caa74e3581b512c90c64d@00a0b25b900ff5e4f06b8ab01c7f427d531d23ba": {
-  "conflict_files": [],
-  "unresolved_marker_files": [
-   "codex/converge-e87af5f335:docs/PRODUCT_MAINLINE.md",
-   "codex/converge-e87af5f335:docs/PROJECT_CONSTITUTION.md"
-  ]
- },
- "codex/converge-e87af5f335@6875a09c76fba364d96caa74e3581b512c90c64d@0fd73871db36a95fd4631ec09df2fa774c0487a5": {
-  "conflict_files": [],
-  "unresolved_marker_files": [
-   "codex/converge-e87af5f335:docs/PRODUCT_MAINLINE.md",
-   "codex/converge-e87af5f335:docs/PROJECT_CONSTITUTION.md"
-  ]
- },
  "codex/converge-e87af5f335@6875a09c76fba364d96caa74e3581b512c90c64d@0fde5aaa0600cb188479d7fff57ce904383c6c85": {
   "conflict_files": [
    "docs/PRODUCT_MAINLINE.md"
@@ -1784,6 +1770,24 @@
   "unresolved_marker_files": []
  },
  "codex/converge-d218251f8b@c35fff1b4e295690f07f00f14ac503adf36e7696@ed33d88d1816afad3912dfeea69632feb0ea4a4a": {
+  "conflict_files": [
+   "docs/PRODUCT_CONTRACT.md"
+  ],
+  "unresolved_marker_files": []
+ },
+ "codex/converge-d6c50f03d9@b2d073fd1f9a31c0cd1cac0872b524fdbab626c2@7cba80ee1d53375eb58c2e311c3868d6c2eab172": {
+  "conflict_files": [
+   "docs/PRODUCT_MAINLINE.md",
+   "docs/PROJECT_CONSTITUTION.md",
+   "docs/PROJECT_STATUS.md",
+   "ops/tasks/conflict_burden.json",
+   "ops/tasks/diff_probe_cache.json",
+   "ops/tasks/resolve.json",
+   "plugin/.codex-plugin/plugin.json"
+  ],
+  "unresolved_marker_files": []
+ },
+ "codex/converge-d218251f8b@c35fff1b4e295690f07f00f14ac503adf36e7696@7cba80ee1d53375eb58c2e311c3868d6c2eab172": {
   "conflict_files": [
    "docs/PRODUCT_CONTRACT.md"
   ],
