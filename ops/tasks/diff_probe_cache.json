@@ -1,12 +1,4 @@
 {
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@9ee16185b1b8b57854164fb7662d867fe587a020": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@be6c62d6fb7518974f85e3d68d434e0b5155567a": {
-  "files": 4,
-  "lines": 5372
- },
  "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@0cddb9ae5b3f7294a90e830f1237bb94416978bd": {
   "files": 4,
   "lines": 5372
@@ -2396,6 +2388,14 @@
   "lines": 621
  },
  "codex/release-124-truthctl-runtime-20261122@39e745af6b9fc4102f82b1f384336b79b3279e89@f9aab917a45ab5d55528e4583363839b2d1625f8": {
+  "files": 6,
+  "lines": 263
+ },
+ "codex/project-autonomy-mode-20261121@1aebb35c6630b5e7fcaf3605b26766d1d7785532@1ceee980b7d2e814ec7881e1e7e95eb289778926": {
+  "files": 7,
+  "lines": 621
+ },
+ "codex/release-124-truthctl-runtime-20261122@39e745af6b9fc4102f82b1f384336b79b3279e89@1ceee980b7d2e814ec7881e1e7e95eb289778926": {
   "files": 6,
   "lines": 263
  }
