@@ -1,16 +1,4 @@
 {
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@29a57e18a6465312329477d0602d8eddc8493d12": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@d7698f5bcc26c8128daee6cbe2225936848b29fa": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@59053e359eeda83315936079ea98a17fc2a590ed": {
-  "files": 4,
-  "lines": 5372
- },
  "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@9ee16185b1b8b57854164fb7662d867fe587a020": {
   "files": 4,
   "lines": 5372
@@ -2396,6 +2384,18 @@
   "lines": 621
  },
  "codex/release-124-truthctl-runtime-20261122@39e745af6b9fc4102f82b1f384336b79b3279e89@6069a592e702d35ede8fd36d2f4275f80cb90f94": {
+  "files": 6,
+  "lines": 263
+ },
+ "codex/prd-closure-package-20261121@44b485e4a045555b92fed90a41c24494654cc2df@f9aab917a45ab5d55528e4583363839b2d1625f8": {
+  "files": 6,
+  "lines": 153
+ },
+ "codex/project-autonomy-mode-20261121@1aebb35c6630b5e7fcaf3605b26766d1d7785532@f9aab917a45ab5d55528e4583363839b2d1625f8": {
+  "files": 7,
+  "lines": 621
+ },
+ "codex/release-124-truthctl-runtime-20261122@39e745af6b9fc4102f82b1f384336b79b3279e89@f9aab917a45ab5d55528e4583363839b2d1625f8": {
   "files": 6,
   "lines": 263
  }
