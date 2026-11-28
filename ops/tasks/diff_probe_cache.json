@@ -1,8 +1,4 @@
 {
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@5a5eb12009c2faaf940670a52b24b468a18b80bf": {
-  "files": 4,
-  "lines": 5372
- },
  "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@47be86f235b6fc25e202a936c5938822c82993ce": {
   "files": 4,
   "lines": 5372
@@ -2398,5 +2394,9 @@
  "codex/release-124-truthctl-runtime-20261122@39e745af6b9fc4102f82b1f384336b79b3279e89@53d5b49f3627c48dc15ca69c0be6fbbe3e83e7f2": {
   "files": 6,
   "lines": 263
+ },
+ "codex/preserve-remote-main-dirty-20261128@1e575f0db6ee887ec677bebb17e4370c8731c444@3c1e7853c8e8b684d9cd9f7679f2856ddc75e02a": {
+  "files": 120,
+  "lines": 28637
  }
 }
