@@ -1,24 +1,4 @@
 {
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@d7013eeff221c90807916124e78ba66d08b81924": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@d947d8809628404f642085108ad7d0222ca51ea5": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@bf122c7a6e83c0a182155a30a27b26384d2dcacc": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@abc6a0db8dd56569449b98537c7974650399b486": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@01d91f22b685352dc4c404b157e9f6694fa76494": {
-  "files": 4,
-  "lines": 5372
- },
  "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@19afb2ed2834fe71cac110bc8d82ef3fac6cf57f": {
   "files": 4,
   "lines": 5372
@@ -2396,6 +2376,26 @@
   "lines": 621
  },
  "codex/release-124-truthctl-runtime-20261122@39e745af6b9fc4102f82b1f384336b79b3279e89@30ecd8d54b6f98eb36e2f913319760fd1ff7f5b7": {
+  "files": 6,
+  "lines": 263
+ },
+ "codex/guard-release-version-20261119@9994dede77319360645bb7307f8d192d32fc7e69@fa5327f6d7c01863d2231f5977bf4862f0f1bb87": {
+  "files": 3,
+  "lines": 13
+ },
+ "codex/prd-closure-package-20261121@44b485e4a045555b92fed90a41c24494654cc2df@fa5327f6d7c01863d2231f5977bf4862f0f1bb87": {
+  "files": 6,
+  "lines": 153
+ },
+ "codex/preserve-remote-main-dirty-20261128@1e575f0db6ee887ec677bebb17e4370c8731c444@fa5327f6d7c01863d2231f5977bf4862f0f1bb87": {
+  "files": 120,
+  "lines": 28637
+ },
+ "codex/project-autonomy-mode-20261121@1aebb35c6630b5e7fcaf3605b26766d1d7785532@fa5327f6d7c01863d2231f5977bf4862f0f1bb87": {
+  "files": 7,
+  "lines": 621
+ },
+ "codex/release-124-truthctl-runtime-20261122@39e745af6b9fc4102f82b1f384336b79b3279e89@fa5327f6d7c01863d2231f5977bf4862f0f1bb87": {
   "files": 6,
   "lines": 263
  }
