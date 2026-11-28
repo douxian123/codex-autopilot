@@ -1,5 +1,5 @@
 {
- "main": "db245e9337a2429da0c21921d12cd285eea72f1b",
+ "main": "f78e2c6909b0f13d2208c4bc9ed850c48253b800",
  "branches": [
   "codex/final-ledger-restore-20261120",
   "codex/guard-release-version-20261119",
@@ -12,8 +12,8 @@
  "burden": {
   "codex/final-ledger-restore-20261120": 1,
   "codex/guard-release-version-20261119": 1,
-  "codex/prd-closure-package-20261121": 3,
-  "codex/preserve-remote-main-dirty-20261128": 9,
+  "codex/prd-closure-package-20261121": 2,
+  "codex/preserve-remote-main-dirty-20261128": 7,
   "codex/project-autonomy-main-port-20261121": 12,
   "codex/project-autonomy-mode-20261121": 5,
   "codex/release-124-truthctl-runtime-20261122": 3
