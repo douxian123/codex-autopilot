@@ -1,8 +1,4 @@
 {
- "codex/steward-history-detail-20261123@4077e18c89bedba4ecb660993e9dfb546f946f9e@fe8a5d09fc3c0ae3467f5e14488b690c045e38fb": {
-  "files": 3,
-  "lines": 14
- },
  "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@c591f7e185deedd2a47d5747b7141060f2cc8c15": {
   "files": 4,
   "lines": 5372
@@ -2396,6 +2392,10 @@
   "lines": 28637
  },
  "codex/preserve-remote-main-dirty-20261128@1e575f0db6ee887ec677bebb17e4370c8731c444@f0af1381adffc1fdbfa503874ac79d9da32ba376": {
+  "files": 120,
+  "lines": 28637
+ },
+ "codex/preserve-remote-main-dirty-20261128@1e575f0db6ee887ec677bebb17e4370c8731c444@f1ff532e86ecbc9228fc3234cb5d6fc4f9f96045": {
   "files": 120,
   "lines": 28637
  }
