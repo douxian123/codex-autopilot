@@ -321,3 +321,5 @@
 - 未决问题：2 条
 - 已验收：182 条
 
+
+- **L-0021 原生面板信息底线（2026-11-29 22:35）**：机器侧已恢复 `?native=1` 视图的整体进度与一句汇报简语，并新增真浏览器门禁验证施工地图、项目文件夹、管家健康可见，提交 `7b53b43ac fix(panel): restore native information floor`，分支 `codex/panel-l0021-info-floor-20261129`；`kgctl land` 因人工体验验收未签收 fail-closed，main 未动、安装态未变，不能算全量闭环。
