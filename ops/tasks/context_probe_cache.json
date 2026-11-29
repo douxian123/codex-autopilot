@@ -1,20 +1,4 @@
 {
- "codex/converge-d6c50f03d9@79f7ac3fa5b7a24f46481238aef7cb6343e0496f@62475895b2c8634046800416375477968ce24544": {
-  "conflict_files": [
-   "docs/PREVIEW.md",
-   "docs/PROJECT_STATUS.md",
-   "ops/tasks/conflict_burden.json",
-   "ops/tasks/diff_probe_cache.json",
-   "plugin/.codex-plugin/plugin.json"
-  ],
-  "unresolved_marker_files": []
- },
- "codex/converge-d218251f8b@c35fff1b4e295690f07f00f14ac503adf36e7696@62475895b2c8634046800416375477968ce24544": {
-  "conflict_files": [
-   "docs/PRODUCT_CONTRACT.md"
-  ],
-  "unresolved_marker_files": []
- },
  "codex/converge-d6c50f03d9@79f7ac3fa5b7a24f46481238aef7cb6343e0496f@65d92373797c0deecac5811d7bda398bd4ac9ae0": {
   "conflict_files": [
    "docs/PREVIEW.md",
@@ -1603,6 +1587,23 @@
   "unresolved_marker_files": []
  },
  "codex/converge-d218251f8b@c35fff1b4e295690f07f00f14ac503adf36e7696@b33a186fe088d5eed98e922b4a4b9fa39cbee40c": {
+  "conflict_files": [
+   "docs/PRODUCT_CONTRACT.md"
+  ],
+  "unresolved_marker_files": []
+ },
+ "codex/converge-d6c50f03d9@79f7ac3fa5b7a24f46481238aef7cb6343e0496f@cd00a59c8823d61278d26ef64014577eaa36d2e8": {
+  "conflict_files": [
+   "docs/PREVIEW.md",
+   "docs/PROJECT_STATUS.md",
+   "ops/tasks/conflict_burden.json",
+   "ops/tasks/diff_probe_cache.json",
+   "ops/truth/project_folders.json",
+   "plugin/.codex-plugin/plugin.json"
+  ],
+  "unresolved_marker_files": []
+ },
+ "codex/converge-d218251f8b@c35fff1b4e295690f07f00f14ac503adf36e7696@cd00a59c8823d61278d26ef64014577eaa36d2e8": {
   "conflict_files": [
    "docs/PRODUCT_CONTRACT.md"
   ],
