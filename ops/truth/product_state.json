@@ -138,14 +138,13 @@
   },
   {
    "area": "发布与守护现场",
-   "behavior": "守护 PID 复用修复已进入源码 origin/main，并补齐本地 main 的 preview.152 源码候选；全量 selftest 与分支门禁全绿，但 GitHub push 后回读失败，远端 origin/main 未确认包含 .152 落盘提交，installed 仍为 .151 且不含 _pid_is_daemon。当前不能宣称全量闭环或可发布。",
-   "why": "避免把本地合入和机器门禁绿误写成用户现场生效或远端发布完成；保留网络失败和人工签收边界。",
+   "behavior": "preview.152 源码候选已全量 selftest/kgctl gate 通过，本地 main 合入点为 938c837dd 并保存为 codex/preview152-landed-local-20261129；GitHub 443 持续不可达，origin/main 仍 fa3f8fb27 且本地/远端分叉 1/7，不能快进推送或宣称远端落盘。installed 仍 .151，无 _pid_is_daemon，未换代。",
+   "why": "把远端阻塞与本地保留点写进面板，防止网络恢复前后把本地合入误报为已完成发布。",
    "files": [
+    "ops/central_daemon.py",
     "plugin/.codex-plugin/plugin.json",
     "docs/PREVIEW.md",
-    "docs/BETA_LOCAL_TRIAL.md",
-    "ops/central_daemon.py",
-    "ops/selftest.py"
+    "docs/BETA_LOCAL_TRIAL.md"
    ],
    "updated": "2026-11-29"
   }
