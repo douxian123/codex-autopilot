@@ -524,6 +524,9 @@ def main():
         if not _kgctl._is_network_unreachable(
                 "fatal: unable to access: Failed to connect to 127.0.0.1 port 9674"):
             raise AssertionError("网络不可达没有被识别为可离线收口")
+        if not _kgctl._is_network_unreachable(
+                "fatal: unable to access: Error in the HTTP2 framing layer"):
+            raise AssertionError("HTTP2 framing 抖动没有被识别为可离线收口")
         if _kgctl._is_network_unreachable("fatal: Authentication failed for repository"):
             raise AssertionError("认证失败被错误地识别为网络抖动")
 
@@ -4081,6 +4084,8 @@ def test_verify_and_truth():
         "fatal: unable to access ...: SSL connection timeout")
     assert central_config.is_network_unreachable(
         "fatal: unable to access ...: Empty reply from server")
+    assert central_config.is_network_unreachable(
+        "fatal: unable to access ...: Error in the HTTP2 framing layer")
     assert not central_config.is_network_unreachable(
         "fatal: authentication failed")
 
