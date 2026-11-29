@@ -5659,13 +5659,38 @@ def _pid_alive(pid: int) -> bool:
     return True
 
 
+def _pid_is_daemon(pid: int) -> bool:
+    """锁里的 pid 必须是仍在运行的 autopilot 守护自己。
+
+    2026-11-29 真机现场：陈旧锁写着 pid 828，但 828 已被 ToDesk 复用。
+    只看 kill(pid, 0) 会把外来进程当成守护实例，launchd 每轮以 exit 1 退出，
+    面板/发布评估因此长期显示「守护未运行」。这里按 /proc 或 ps 的命令行
+    再核一次身份，读不到时 fail-closed 当陈旧锁处理。
+    """
+    if not _pid_alive(pid):
+        return False
+    try:
+        if sys.platform.startswith("linux"):
+            cmdline = Path("/proc/%d/cmdline" % pid).read_bytes().replace(b"\0", b" ").decode(
+                "utf-8", "replace")
+        else:
+            out = proc_run(["ps", "-p", str(pid), "-o", "command="],
+                           capture_output=True, text=True, timeout=5)
+            if out.returncode != 0:
+                return False
+            cmdline = out.stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return "central_daemon.py" in cmdline and ("--loop" in cmdline or "--maintenance-only" in cmdline)
+
+
 def _lock_owner_alive() -> bool:
-    """读锁文件，看里面那个 pid 是否还活着。锁不存在 / 内容坏都返回 False。"""
+    """读锁文件，看里面那个 pid 是否还是活着的 autopilot 守护。"""
     try:
         pid = int(DAEMON_LOCK.read_text(encoding="utf-8").split()[0])
     except (OSError, ValueError, IndexError):
         return False
-    return pid > 0 and pid != os.getpid() and _pid_alive(pid)
+    return pid > 0 and pid != os.getpid() and _pid_is_daemon(pid)
 
 
 def acquire_lock() -> bool:
