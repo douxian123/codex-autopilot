@@ -1312,6 +1312,68 @@ def test_stale_lock_selfheals_and_never_deletes_others():
     print("selftest ok: 僵死锁自愈、活锁不被误删、隔离证据按 keep 剪枝。")
 
 
+def test_daemon_lock_rejects_reused_pid():
+    """守护锁里的 pid 被别的进程复用时，必须按陈旧锁回收。
+
+    2026-11-29 真机现场：陈旧锁写着 pid 828，828 已被 ToDesk 复用。旧判据只看
+    kill(pid, 0)，launchd 每轮误判「已有实例」并以 exit 1 退出，product_eval
+    因此长期显示「守护未运行」。这里同时锁住两边：外来进程复用 pid 不许挡住
+    新守护；真正的 central_daemon.py --loop 仍必须让位，不能被误删。
+    """
+    import importlib
+    import subprocess
+    import sys
+    import tempfile
+    from pathlib import Path
+    from unittest import mock
+
+    ops = Path(__file__).resolve().parent
+    if str(ops) not in sys.path:
+        sys.path.insert(0, str(ops))
+    import central_daemon
+    importlib.reload(central_daemon)
+
+    foreign_pid = 828 if os.getpid() != 828 else 999999
+    with tempfile.TemporaryDirectory(prefix="autopilot-daemon-lock-") as tmp:
+        runtime = Path(tmp)
+        lock = runtime / "daemon.lock"
+        saved_runtime, saved_lock = central_daemon.RUNTIME, central_daemon.DAEMON_LOCK
+        try:
+            central_daemon.RUNTIME = runtime
+            central_daemon.DAEMON_LOCK = lock
+            lock.write_text(f"{foreign_pid} 2026-11-29 14:26:36\n", encoding="utf-8")
+            with mock.patch.object(central_daemon, "_pid_alive", return_value=True), \
+                 mock.patch.object(central_daemon, "proc_run", return_value=(
+                     subprocess.CompletedProcess(
+                         ["ps"], 0,
+                         "/Applications/ToDesk.app/Contents/MacOS/ToDesk_Session_Proxy\n",
+                         ""))):
+                if central_daemon._lock_owner_alive():
+                    raise AssertionError("复用 pid 的外来进程被当成 autopilot 守护")
+                if not central_daemon.acquire_lock():
+                    raise AssertionError("陈旧锁没被回收，新守护永远起不来")
+                if lock.read_text(encoding="utf-8").split()[0] != str(os.getpid()):
+                    raise AssertionError("新守护没有把锁改写为自己的 pid")
+
+                lock.write_text(f"{foreign_pid} 2026-11-29 14:26:36\n", encoding="utf-8")
+                daemon_cmd = (
+                    f"/opt/homebrew/opt/python@3.14/bin/python3.14 "
+                    f"{ops / 'central_daemon.py'} --loop --interval 15 --max-land 3\n")
+                with mock.patch.object(central_daemon, "proc_run", return_value=(
+                        subprocess.CompletedProcess(["ps"], 0, daemon_cmd, ""))):
+                    if not central_daemon._lock_owner_alive():
+                        raise AssertionError("真正的守护锁被误判为陈旧")
+                    before = lock.read_text(encoding="utf-8")
+                    if central_daemon.acquire_lock():
+                        raise AssertionError("活守护的锁被第二个实例抢占")
+                    if lock.read_text(encoding="utf-8") != before:
+                        raise AssertionError("活守护的锁被改写")
+        finally:
+            central_daemon.RUNTIME = saved_runtime
+            central_daemon.DAEMON_LOCK = saved_lock
+    print("selftest ok: 复用 pid 的陈旧守护锁会自愈，活守护的锁不会被抢占。")
+
+
 def test_remote_benchmark_pollution_failclosed():
     """锁住稳定基线保护的运行入口：远端 origin/main 的 36 题报告被伪快照覆盖时，
     tick/intake 必须 fail-closed，不能把伪快照写回本地真实基线，也不能继续推送。
@@ -9117,6 +9179,7 @@ if __name__ == "__main__":
     test_sync_trunk_truth_failclosed_non_truth()
     test_publish_lock_and_origin_containment()
     test_stale_lock_selfheals_and_never_deletes_others()
+    test_daemon_lock_rejects_reused_pid()
     test_remote_benchmark_pollution_failclosed()
     test_control_state()
     test_project_auto_exec_default_is_off()
