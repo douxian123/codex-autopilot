@@ -575,13 +575,13 @@
   .active-project-shell>.active-project-autonomy .autonomy-copy{margin:0;font-size:11.5px;color:var(--ink-3)}
   .active-project-shell>.active-project-autonomy .autonomy-actions{margin-top:8px}
 
-  #projectOverview .progress-ring,#projectOverview .attention,#projectOverview .brand-kicker,#projectOverview .lede{display:none}
-  body.native-view #projectOverview .progress-ring,body.native-view #projectOverview .lede{display:block}
-  body.native-view #projectOverview{display:grid;grid-template-columns:minmax(96px,118px) minmax(0,1fr);gap:calc(var(--spacing,4px)*3);align-items:center}
-  body.native-view #projectOverview .progress-ring{width:min(100%,112px);height:auto;aspect-ratio:1}
-  body.native-view #projectOverview .ring-value strong{font-size:20px}
-  body.native-view #projectOverview .ring-value span{font-size:10px}
-  body.native-view #projectOverview .overview-copy::before{content:none}
+  #projectOverview .attention,#projectOverview .brand-kicker{display:none}
+  #projectOverview .progress-ring,#projectOverview .lede{display:block}
+  #projectOverview{display:grid;grid-template-columns:minmax(96px,118px) minmax(0,1fr);gap:calc(var(--spacing,4px)*3);align-items:center}
+  #projectOverview .progress-ring{width:min(100%,112px);height:auto;aspect-ratio:1}
+  #projectOverview .ring-value strong{font-size:20px}
+  #projectOverview .ring-value span{font-size:10px}
+  #projectOverview .overview-copy::before{content:none}
   #projectOverview .overview-copy{display:block;min-width:0}
   #projectOverview .overview-copy::before{content:"当前项目";display:block;margin-bottom:3px;color:var(--ink-3);font-size:11px;line-height:1.2}
   #projectOverview .overview-copy h1{display:block;margin:0;font-size:17px;line-height:1.35;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
@@ -1129,7 +1129,6 @@
   var loadError = null;
   var mcpInitialized = false;
   if (/[?&]adv=1/.test(location.search)) document.body.classList.add("adv");
-  if (/[?&]native=1/.test(location.search)) document.body.classList.add("native-view");
 
   function request(method, params){
     var id = nextId++;
@@ -1341,10 +1340,8 @@
   function render(s){
     ensureActiveProjectShell();
     var wasAdv = document.body.classList.contains("adv");
-    var wasNative = document.body.classList.contains("native-view");
     document.body.className = "s-" + (s.state || "idle")
       + (wasAdv ? " adv" : "")
-      + (wasNative ? " native-view" : "")
       + ((s.human_acceptance || []).length ? " has-accept" : "");
     setText("stateLabel", s.state_label);
     setText("statusTime", "更新于 " + fmtTime(s.generated_at));
