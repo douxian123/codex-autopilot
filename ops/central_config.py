@@ -228,6 +228,7 @@ def _path_matches_any(path: str, patterns) -> bool:
 NETWORK_FAILURE_MARKERS = (
     "ssl connection timeout",
     "empty reply from server",
+    "http2 framing layer",
     "operation too slow",
     "couldn't connect",
     "failed to connect",
