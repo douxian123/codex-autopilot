@@ -550,15 +550,15 @@ setTimeout(function(){
             print(f"  FAIL  {label}")
             fails += 1
 
-    # L-0021 信息底线：原生窄面板不能为了降噪把项目卡整体进度、一句汇报简语、
-    # 施工地图、项目文件夹、管家健康删掉。用 fixture 给路线一个确定的百分数，
-    # 再在 ?native=1 的真实浏览器布局中核对可见性和文本来源。
+    # L-0021 信息底线：宿主打开的是没有 query 的 panel.html，原生窄面板不能为了
+    # 降噪把项目卡整体进度、一句汇报简语、施工地图、项目文件夹、管家健康删掉。
+    # 用 fixture 给路线一个确定的百分数，在宿主真实默认布局中核对可见性和文本来源。
     native_payload = dict(folder_payload)
     native_payload["roadmap"] = [
         {"step": "检查项目卡信息层级", "status": "doing", "progress": 60},
     ]
     native_wrapper = build_wrapper(
-        "panel-native-info-floor.html", native_payload, query="?native=1",
+        "panel-native-info-floor.html", native_payload,
         ids=FIRST_SCREEN_IDS + PROJECT_FOLD_IDS)
     native_snapshot, _, _ = render_snapshot(native_wrapper, "原生信息底线")
     native_checks = []
@@ -566,7 +566,10 @@ setTimeout(function(){
         native_checks.append(("原生信息底线渲染出快照", False))
     else:
         native_checks.extend([
-            ("原生视图类生效", "native-view" in str(native_snapshot.get("bodyClass") or "")),
+            ("宿主默认入口无 query", 'src="panel.html"' in
+             native_wrapper.read_text(encoding="utf-8")),
+            ("信息底线不依赖 native-view 测试类",
+             "native-view" not in str(native_snapshot.get("bodyClass") or "")),
             ("项目卡整体进度可见", str(native_snapshot.get("overallRingVisible")) == "1"),
             ("项目卡整体进度显示真实数值",
              str(native_snapshot.get("overallPercentText") or "") == "60%"),
