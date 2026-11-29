@@ -251,6 +251,10 @@ def main():
         # checkout 前发现它们，改走一次性干净 worktree，不能 stash/reset 用户文件。
         run([sys.executable, str(OPS / "test-land-dirty-trunk-clean-worktree.py")],
             cwd=str(OPS.parent), check=True)
+        # 本地 main 滞后于 origin/main 时，预检不能拿旧引用做 merge-tree；
+        # 否则对远端干净的候选分支会在 _align_main() 之前被误判成 C 组冲突。
+        run([sys.executable, str(OPS / "test-land-precheck-origin-base.py")],
+            cwd=str(OPS.parent), check=True)
         # supersede / land 每拍 `× 主干工作树切不到 main` 的那条：trunk 与 main 没有
         # 共同祖先，且两份追加型台账的工作副本是旧截断版，`git checkout --detach main`
         # 被拒。门禁要求：切得过去、main 章节一条不丢、本地新条目保留，同时夹带**代码**
