@@ -371,6 +371,10 @@ def main(argv):
         "counts": {"doing": 1, "todo": 1, "human": 1},
         "roadmap": [{"step": "检查项目卡信息层级", "status": "doing", "progress": 60}],
     }
+    if radar_folder:
+        project_fixture["engineering_radar"] = radar_folder["engineering_radar"]
+    if gate_folder:
+        project_fixture["quality_gate"] = gate_folder["quality_gate"]
     folder_payload = dict(payload)
     current_folder = {
         "id": project.get("id") or project.get("name") or "current",
