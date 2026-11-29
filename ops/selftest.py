@@ -5620,7 +5620,11 @@ def test_parallel_exec_slots():
                 assert all(j["proc"].poll() is None
                            for j in workers["exec_jobs"].values()), workers
                 release.touch()
-                deadline = _time.time() + 15
+                # 落盘是串行的：10 个 worker 在完整门禁套件里会争抢 git/CPU，
+                # 固定 15 秒只够 landed 3~6 个。这里按槽位数给有界预算，
+                # 仍要求全部 landed 且没有残留 jobs，不放宽任何结果断言。
+                land_budget = max(15, slots * 8)
+                deadline = _time.time() + land_budget
                 landed = []
                 all_results = []
                 while _time.time() < deadline and len(landed) < slots:
