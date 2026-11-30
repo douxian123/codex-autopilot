@@ -137,6 +137,25 @@ def main():
         check("synthesize 同步刷新宪法页",
               (synth / "docs" / "PROJECT_CONSTITUTION.md").exists())
 
+        # synthesize 是统一收口入口；宪法台账损坏时不能只发 stderr 还 exit 0。
+        broken = Path(tmp) / "broken"
+        (broken / "ops" / "truth").mkdir(parents=True)
+        for name in ("constraints.jsonl", "constraint_candidates.jsonl", "judgments.jsonl"):
+            write_jsonl(broken / "ops" / "truth" / name, [])
+        (broken / "docs").mkdir(parents=True)
+        first_page = "# 项目宪法（自动投影，勿手改）\n\n> 生成时间 2026-11-01 00:00:00\n"
+        (broken / "docs" / "PROJECT_CONSTITUTION.md").write_text(first_page, encoding="utf-8")
+        (broken / "ops" / "truth" / "constraints.jsonl").write_text("{", encoding="utf-8")
+        env = {**os.environ, "KG_REPO": str(broken),
+               "KG_TRUTH_ID_STATE_ROOT": str(broken / "truth-ids")}
+        proc = subprocess.run(
+            [sys.executable, str(OPS / "truthctl.py"), "synthesize", "--if-changed"],
+            cwd=str(ROOT), env=env, capture_output=True, text=True)
+        check("synthesize 遇宪法源台账损坏返回非零", proc.returncode == 2,
+              (proc.stderr or proc.stdout)[-300:])
+        check("synthesize 不覆盖旧宪法页",
+              (broken / "docs" / "PROJECT_CONSTITUTION.md").read_text(encoding="utf-8") == first_page)
+
     print("project-constitution: PASS")
     return 0
 

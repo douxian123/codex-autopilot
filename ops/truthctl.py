@@ -1873,7 +1873,9 @@ def cmd_synthesize(args):
     else:
         print('产品主线内容未变化，保留原生成时间：%s'
               % PRODUCT_MAINLINE.relative_to(REPO))
-    project_constitution.write_page(repo=str(REPO), if_changed=if_changed)
+    rc = project_constitution.write_page(repo=str(REPO), if_changed=if_changed)
+    if rc:
+        sys.exit(rc)
 
 
 def cmd_constitution(args):
