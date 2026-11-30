@@ -30,6 +30,7 @@ truthctl 管「这个项目现在到底是什么状态」。
   truthctl retire <decision|judgment|constraint|progress> <id>  追加式停用一条真相
   truthctl close <L-id> "<结论>"  标 done（必须带证据：KG_TRUTH_EVIDENCE 或 KG_TRUTH_COMMIT）
   truthctl reopen <L-id> "<原因>"  把已关闭的问题重新打开
+  truthctl closure-package init <L-id>  为历史项生成 planning_incomplete 草案
   truthctl closure-package show <L-id>  查看闭环施工包与缺口
   truthctl closure-package fill <L-id> --json '{"..."}'  补齐施工包字段（仍停在规划未完成）
   truthctl closure-package confirm <L-id> --note "..." --evidence "..."  确认完整施工包进入 ready
@@ -1528,14 +1529,39 @@ def _ledger_for_closure(rid):
 
 
 def cmd_closure_package(args):
-    """查看/补齐/确认一条工作项的闭环施工包。"""
-    if not args or args[0] not in ('show', 'fill', 'confirm'):
-        sys.exit('用法: truthctl closure-package <show|fill|confirm> <L-id> ...')
+    """生成/查看/补齐/确认一条工作项的闭环施工包。"""
+    if not args or args[0] not in ('init', 'show', 'fill', 'confirm'):
+        sys.exit('用法: truthctl closure-package <init|show|fill|confirm> <L-id> ...')
     sub, rid = args[0], args[1] if len(args) > 1 else ''
     if not rid:
         sys.exit('closure-package %s 必须带 ledger id' % sub)
     rec = _ledger_for_closure(rid)
     package = rec.get('closure_package')
+
+    if sub == 'init':
+        if isinstance(package, dict):
+            sys.exit('%s 已有闭环施工包，init 不覆盖；用 show/fill/confirm 收敛' % rid)
+        text = ' '.join([str(rec.get('title') or ''),
+                         str(rec.get('detail') or '')]).strip() or rid
+        kind = str(rec.get('kind') or '')
+        lane = str(rec.get('lane') or '')
+        files = list(rec.get('files') or [])
+        plan = _compile_acceptance_plan(text=text, kind=kind, files=files, lane=lane)
+        draft = closure_package.for_ledger(
+            rec, text=text, kind=kind, lane=lane, files=files,
+            acceptance_plan=plan)
+        if draft.get('status') != closure_package.STATUS_PLANNING_INCOMPLETE:
+            sys.exit('拒绝写入非草案施工包：%s 的 init 只能生成 planning_incomplete'
+                     % rid)
+        _update_ledger_record(rid, {'closure_package': draft})
+        print(json.dumps({
+            'id': rid,
+            'closure_package': draft,
+            'validation': closure_package.validate(draft),
+            'gate': closure_package.execution_gate(draft),
+        }, ensure_ascii=False, indent=2))
+        return
+
     if not isinstance(package, dict):
         sys.exit('%s 没有闭环施工包；新路由项会自动生成，历史项需重新规划' % rid)
 
