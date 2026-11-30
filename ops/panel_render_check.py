@@ -370,6 +370,22 @@ def main(argv):
         "todo_items": [{"id": "W-9002", "title": "补齐真实入口截图"}],
         "counts": {"doing": 1, "todo": 1, "human": 1},
         "roadmap": [{"step": "检查项目卡信息层级", "status": "doing", "progress": 60}],
+        # 渲染 fixture 要证明“有数据时能显示”。当前绑定项目可能没有雷达/门禁数据，
+        # 因此给 fixture 一个最小数据集；数据来源不冒充现场，只锁住渲染契约。
+        "engineering_radar": {
+            "status": "verified",
+            "generated_at": "2026-11-30T00:00:00+08:00",
+            "overall": "19/19",
+            "layers": [{"layer": "0 fixture", "completion": 100, "blocker": ""}],
+            "next_steps": ["检查项目卡信息层级"],
+            "blockers": ["无"],
+        },
+        "quality_gate": {
+            "status": "red",
+            "label": "严格质量 RED",
+            "checks": [{"label": "fixture 门禁", "expected": 1, "observed": 0,
+                        "status": "red"}],
+        },
     }
     folder_payload = dict(payload)
     current_folder = {
@@ -452,8 +468,10 @@ setTimeout(function(){
         ("项目卡摘要显示当前目标",
          bool(folded) and "当前目标：" + str(project_fixture.get("one_liner")) in folded[0]["summary"]),
     ]
-    if radar_folder:
-        radar = radar_folder["engineering_radar"]
+    fixture_radar = next((f.get("engineering_radar") for f in (folder_payload.get("project_folders") or {}).get("folders") or []
+                          if (f.get("engineering_radar") or {}).get("layers")), None)
+    if fixture_radar:
+        radar = fixture_radar
         fold_checks += [
             ("项目卡展开区显示 19 层工程进度",
              any("19 层工程进度 " + str(radar.get("overall") or "") in row["body"] for row in expanded)),
