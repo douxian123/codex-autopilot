@@ -5,9 +5,15 @@
 from __future__ import annotations
 
 import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 OPS = Path(__file__).resolve().parent
+ROOT = OPS.parent
 SPEC = importlib.util.spec_from_file_location("closure_package_under_test",
                                               OPS / "closure_package.py")
 mod = importlib.util.module_from_spec(SPEC)
@@ -18,6 +24,35 @@ def check(label, condition, detail=""):
     if not condition:
         raise AssertionError(f"{label}: {detail}")
     print(f"  ok   {label}")
+
+
+def _write_jsonl(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + "\n",
+                    encoding="utf-8")
+
+
+def _read_jsonl(path):
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def _latest(rows):
+    out = {}
+    for row in rows:
+        if row.get("id"):
+            out[row["id"]] = row
+    return out
+
+
+def _truthctl(repo, *args):
+    env = {
+        **os.environ,
+        "KG_REPO": str(repo),
+        "KG_TRUTH_ID_STATE_ROOT": str(repo / "truth-ids"),
+        "KG_TRUTH_SOURCE": "closure-package-test",
+    }
+    return subprocess.run([sys.executable, str(OPS / "truthctl.py"), *args],
+                          cwd=str(ROOT), env=env, capture_output=True, text=True)
 
 
 def valid_package(**overrides):
@@ -147,6 +182,43 @@ def main():
         check("confirm 缺 PM 判断会红", True)
     else:
         raise AssertionError("confirm 缺 PM 判断没有被拒绝")
+
+    with tempfile.TemporaryDirectory(prefix="autopilot-closure-init-") as tmp:
+        repo = Path(tmp)
+        truth = repo / "ops" / "truth"
+        ledger = truth / "ledger.jsonl"
+        _write_jsonl(ledger, [
+            {"id": "L-0101", "type": "ledger", "status": "awaiting_human",
+             "kind": "visual", "lane": "design", "title": "历史面板人工验收",
+             "detail": "人看首屏后确认注意力顺序"},
+        ])
+        (truth / "mainline.json").write_text("{}\n", encoding="utf-8")
+
+        first = _truthctl(repo, "closure-package", "init", "L-0101")
+        check("历史项可以 init 出施工包", first.returncode == 0,
+              first.stdout[-300:] + first.stderr[-300:])
+        payload = json.loads(first.stdout)
+        check("init 产物是 planning_incomplete",
+              payload["closure_package"]["status"] == mod.STATUS_PLANNING_INCOMPLETE,
+              payload)
+        check("init 后执行闸仍 blocked",
+              payload["gate"]["status"] == "blocked", payload["gate"])
+        row = _latest(_read_jsonl(ledger))["L-0101"]
+        check("init 不改台账状态", row.get("status") == "awaiting_human", row)
+        check("init 写入施工包草案", isinstance(row.get("closure_package"), dict), row)
+        rows_after_init = _read_jsonl(ledger)
+
+        duplicate = _truthctl(repo, "closure-package", "init", "L-0101")
+        check("重复 init 不会覆盖已有施工包", duplicate.returncode != 0,
+              duplicate.stdout[-300:] + duplicate.stderr[-300:])
+        check("重复 init 不追加台账行", _read_jsonl(ledger) == rows_after_init,
+              duplicate.stdout[-300:] + duplicate.stderr[-300:])
+
+        shown = _truthctl(repo, "closure-package", "show", "L-0101")
+        check("init 后 show 能读到草案", shown.returncode == 0,
+              shown.stdout[-300:] + shown.stderr[-300:])
+        check("show 仍判定不能执行",
+              json.loads(shown.stdout)["gate"]["status"] == "blocked", shown.stdout)
 
     print("closure-package: PASS")
     return 0
