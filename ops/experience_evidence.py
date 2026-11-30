@@ -236,8 +236,15 @@ def _sha256_text(value):
 
 
 def _find_chrome():
-    configured = os.environ.get("KG_EXPERIENCE_CHROME")
-    candidates = [configured] if configured else []
+    # Prefer an explicitly provisioned browser. Falling back to system Chrome
+    # creates ~1.5GB code_sign_clone trees on this host during every gate run;
+    # HEADLESS/AUTOPILOT_CHROMIUM are already exported by the callers.
+    configured = [
+        os.environ.get("KG_EXPERIENCE_CHROME"),
+        os.environ.get("HEADLESS"),
+        os.environ.get("AUTOPILOT_CHROMIUM"),
+    ]
+    candidates = [value for value in configured if value]
     candidates += [
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
         "/Applications/Chromium.app/Contents/MacOS/Chromium",

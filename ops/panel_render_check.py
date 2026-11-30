@@ -139,9 +139,10 @@ ADV_SCREEN_IDS = FIRST_SCREEN_IDS + [
 
 
 def find_chromium():
-    override = os.environ.get("AUTOPILOT_CHROMIUM")
-    if override and Path(override).is_file():
-        return override
+    for name in ("KG_EXPERIENCE_CHROME", "AUTOPILOT_CHROMIUM", "HEADLESS"):
+        override = os.environ.get(name)
+        if override and Path(override).is_file():
+            return override
     home = Path.home()
     patterns = (
         "Library/Caches/ms-playwright/chromium_headless_shell-*/"
