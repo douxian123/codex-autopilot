@@ -280,6 +280,18 @@ def render_panel_snapshot(candidates, workdir, args, label):
     return {}, (last_proc.stdout if last_proc else "") or "", last_proc
 
 
+def screenshot_command(shot_path, wrapper):
+    """Chromium 1228 截图模式会与 --virtual-time-budget 相互等待。
+
+    DOM 快照保留虚拟时间预算；截图使用等长的真实渲染超时，避免截到异步
+    渲染前的空页，也避免截图进程永久挂起。
+    """
+    return [f"--screenshot={shot_path}",
+            "--timeout=9000",
+            "--allow-file-access-from-files",
+            wrapper.as_uri()]
+
+
 def main(argv):
     want_shot = "--no-shot" not in argv
     sys.path.insert(0, str(OPS))
@@ -876,10 +888,11 @@ setTimeout(function(){
             SHOT.parent.mkdir(parents=True, exist_ok=True)
         except OSError:
             pass
-        shot_proc = _run(chromium, workdir, [f"--screenshot={SHOT}",
-                                             "--virtual-time-budget=9000",
-                                             "--allow-file-access-from-files",
-                                             wrapper.as_uri()],
+        # Chromium 1228 的截图模式会与 --virtual-time-budget 相互等待，页面即使
+        # 是最简单的静态内容，进程也会持续挂起直到超时。先保留 DOM 快照使用的
+        # 虚拟时间预算，截图改用等长的真实渲染等待，避免截到异步渲染前的空页。
+        shot_proc = _run(chromium, workdir,
+                         screenshot_command(SHOT, wrapper),
                          profile=workdir / "panel-shot-profile")
         if SHOT.is_file() and SHOT.stat().st_size > 0:
             print(f"  PASS  首屏截图已存：{SHOT}")
