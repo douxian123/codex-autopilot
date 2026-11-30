@@ -3684,6 +3684,8 @@ def _is_network_unreachable(text: str) -> bool:
         "connection refused",
         "connection timed out",
         "operation timed out",
+        "http2 framing layer",
+        "empty reply from server",
         "network is unreachable",
         "could not resolve host",
         "temporary failure in name resolution",
