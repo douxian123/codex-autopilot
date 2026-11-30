@@ -235,9 +235,44 @@ def _sha256_text(value):
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+def _provisioned_browsers():
+    """Find browsers installed outside the system Chrome bundle.
+
+    A dangling Playwright cache makes the old selector fall back to system
+    Chrome, whose code-sign clone costs ~1.5GB per gate run on this host.
+    """
+    roots = []
+    browsers_path = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+    if browsers_path:
+        roots.append(Path(browsers_path))
+    roots.append(Path.home() / "Library" / "Caches" / "ms-playwright")
+    workspace = Path.home() / ".newmax" / "workspace"
+    roots.extend(sorted(p for p in workspace.glob("*") if p.is_dir()))
+    patterns = (
+        "chromium_headless_shell-*/chrome-headless-shell-mac-*/chrome-headless-shell",
+        "chromium-*/chrome-mac-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+        "chromium-*/chrome-mac-*/Chromium.app/Contents/MacOS/Chromium",
+    )
+    found = []
+    for root in roots:
+        for pattern in patterns:
+            for candidate in sorted(root.glob(pattern)):
+                if candidate.is_file() and os.access(str(candidate), os.X_OK):
+                    found.append(str(candidate))
+    return found
+
+
 def _find_chrome():
-    configured = os.environ.get("KG_EXPERIENCE_CHROME")
-    candidates = [configured] if configured else []
+    # Prefer an explicitly provisioned browser, then a local Playwright browser.
+    # Falling back to system Chrome creates ~1.5GB code_sign_clone trees on
+    # this host during every gate run.
+    configured = [
+        os.environ.get("KG_EXPERIENCE_CHROME"),
+        os.environ.get("HEADLESS"),
+        os.environ.get("AUTOPILOT_CHROMIUM"),
+    ]
+    candidates = [value for value in configured if value]
+    candidates += _provisioned_browsers()
     candidates += [
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
         "/Applications/Chromium.app/Contents/MacOS/Chromium",
