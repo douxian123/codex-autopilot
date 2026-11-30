@@ -187,6 +187,7 @@ def main():
             "test-experience-contract-gate.py",
             "test-gate-experience-base.py",
             "test-panel-renderer-contract.py",
+            "test-panel-render-snapshot-retry.py",
             "test-panel-intent-trigger.py",
             "test-panel-no-html-fallback.py",
             "test-binding-recovery-action.py",
