@@ -524,6 +524,9 @@ def main():
         if not _kgctl._is_network_unreachable(
                 "fatal: unable to access: Failed to connect to 127.0.0.1 port 9674"):
             raise AssertionError("网络不可达没有被识别为可离线收口")
+        if not _kgctl._is_network_unreachable(
+                "fatal: unable to access: Error in the HTTP2 framing layer"):
+            raise AssertionError("HTTP2 framing 抖动没有被识别为可离线收口")
         if _kgctl._is_network_unreachable("fatal: Authentication failed for repository"):
             raise AssertionError("认证失败被错误地识别为网络抖动")
 
@@ -4081,6 +4084,8 @@ def test_verify_and_truth():
         "fatal: unable to access ...: SSL connection timeout")
     assert central_config.is_network_unreachable(
         "fatal: unable to access ...: Empty reply from server")
+    assert central_config.is_network_unreachable(
+        "fatal: unable to access ...: Error in the HTTP2 framing layer")
     assert not central_config.is_network_unreachable(
         "fatal: authentication failed")
 
@@ -5624,7 +5629,11 @@ def test_parallel_exec_slots():
                 assert all(j["proc"].poll() is None
                            for j in workers["exec_jobs"].values()), workers
                 release.touch()
-                deadline = _time.time() + 15
+                # 落盘是串行的：10 个 worker 在完整门禁套件里会争抢 git/CPU，
+                # 固定 15 秒只够 landed 3~6 个。这里按槽位数给有界预算，
+                # 仍要求全部 landed 且没有残留 jobs，不放宽任何结果断言。
+                land_budget = max(15, slots * 8)
+                deadline = _time.time() + land_budget
                 landed = []
                 all_results = []
                 while _time.time() < deadline and len(landed) < slots:
