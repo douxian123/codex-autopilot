@@ -138,8 +138,8 @@
   },
   {
    "area": "发布与守护现场",
-   "behavior": "守护 PID 复用修复已进入源码 origin/main，并补齐本地 main 的 preview.152 源码候选；全量 selftest 与分支门禁全绿，但 GitHub push 后回读失败，远端 origin/main 未确认包含 .152 落盘提交，installed 仍为 .151 且不含 _pid_is_daemon。当前不能宣称全量闭环或可发布。",
-   "why": "避免把本地合入和机器门禁绿误写成用户现场生效或远端发布完成；保留网络失败和人工签收边界。",
+      "behavior": "守护 PID 复用修复已进入源码主干并补齐 preview.152 源码候选，但现场未换代：installed 仍为 0.6.0-preview.151 且不含 _pid_is_daemon；2026-12-01 现场核验 product_eval 4/5（runnable 未过，守护 job=loaded_not_running）、官方隔离登录无 auth.json、release 151 原生探测 connected=false/can_dispatch=false/blocked_by=remote-control-chatgpt-pairing；ops/truth/acceptance.jsonl 中 19 项 needs_human 全部未签收。当前不能宣称全量闭环或可发布。",
+      "why": "避免把本地合入和机器门禁绿误写成用户现场生效或远端发布完成；发布换代、登录配对和人工签收属于用户授权边界，取不到现场证据时写未生效，不写完成。",
    "files": [
     "plugin/.codex-plugin/plugin.json",
     "docs/PREVIEW.md",
@@ -147,7 +147,7 @@
     "ops/central_daemon.py",
     "ops/selftest.py"
    ],
-   "updated": "2026-11-29"
+      "updated": "2026-12-01"
   }
  ]
 }
