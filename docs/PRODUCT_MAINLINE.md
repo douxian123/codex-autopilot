@@ -1,6 +1,6 @@
 # 产品主线（自动综合，勿手改）
 
-> 生成时间 2026-11-29 20:55:38　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
+> 生成时间 2026-11-30 16:44:02　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
 > 产品方向以 `ops/truth/mainline.json` 为准（人拍板）；这一页是 Agent 从决策/进展/问题/验收里综合出来的现状。
 
 ## Codex 自动挡
@@ -72,8 +72,6 @@
 
 ## 关键验收证据（核对用，不替代 mainline.json）
 
-- `A-0249` [P1] codex/truth-sync-clean-20261124 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0250` [P1] codex/session-compact-danger-switch-20261125 落盘验收
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0251` [P1] codex/fix-truth-sync-stale-checkout-20261125 落盘验收
@@ -95,6 +93,8 @@
 - `A-0259` [P1] codex/land-resolve-task-status-20261126 门禁预跑（未落盘）
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0260` [P1] codex/land-resolve-task-status-20261126 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0313` [P1] codex/selftest-land-budget-20261129b 门禁预跑（未落盘）
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 
 ## 还差什么
@@ -313,11 +313,12 @@
 - `A-0258` [P1] codex/resolve-truth-baseline-20261125 落盘验收
 - `A-0259` [P1] codex/land-resolve-task-status-20261126 门禁预跑（未落盘）
 - `A-0260` [P1] codex/land-resolve-task-status-20261126 落盘验收
+- `A-0313` [P1] codex/selftest-land-budget-20261129b 门禁预跑（未落盘）
 
 ## 进度概览
 
 - 累计关闭问题：16 条
 - 累计落盘：144 条
 - 未决问题：2 条
-- 已验收：182 条
+- 已验收：183 条
 
