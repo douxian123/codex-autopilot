@@ -1,6 +1,7 @@
 {
  "main": "4d254fd4450d1fd4a35d9ca207cb327bdc03f56c",
  "branches": [
+  "codex/conflict-burden-refresh-20261201",
   "codex/final-ledger-restore-20261120",
   "codex/guard-release-version-20261119",
   "codex/panel-l0021-info-floor-20261129",
@@ -12,6 +13,7 @@
   "codex/selftest-land-budget-20261129b"
  ],
  "burden": {
+  "codex/conflict-burden-refresh-20261201": 1,
   "codex/final-ledger-restore-20261120": 1,
   "codex/guard-release-version-20261119": 1,
   "codex/panel-l0021-info-floor-20261129": 1,
