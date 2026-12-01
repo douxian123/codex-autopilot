@@ -606,9 +606,9 @@
   ],
   "browser_findings": [],
   "schema_version": "1",
-  "generated_at": "2026-12-02T00:00:35+0800",
+  "generated_at": "2026-12-02T00:14:25+0800",
   "source": "chrome-cdp",
-  "contract_sha256": "a6b497b066193c34ce2fd32f325c424f092ffbbf125770d6b4b011b7b329ee63",
+  "contract_sha256": "9c4820b2f7334bf6033cd3c501f150a5cee7f510366e1e478698ab6913d7bbee",
   "screenshots": [
     {
       "path": "experience-screenshots/host_panel-default.png",
