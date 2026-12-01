@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ops"))
 
+import acceptance_evidence  # noqa: E402
 import build_full_prd_audit  # noqa: E402
 
 
@@ -26,6 +27,14 @@ def main() -> int:
     check("审计报告已落盘", path.is_file())
     check("报告包含不能宣称全量闭环的明确结论",
           "不能宣称全量 PRD 100% 闭环生效" in report)
+    check("报告使用全量 113 条审计口径",
+          '"total_dictionary": 113' in report
+          and '"selected": 113' in report
+          and '"not_selected": 0' in report)
+    check("报告标明证据版本锚点",
+          "证据版本锚点" in report
+          and bool(acceptance_evidence.expected_version(ROOT))
+          and acceptance_evidence.expected_version(ROOT) in report)
     check("产品级首项仍标记未闭环", "P01 | 6.1 产品级验收" in report
           and "未闭环：小白首次现场试用仍为 unknown" in report)
     check("PM 预验收项按当前反证判定", "pre_acceptance=unknown" in report)
