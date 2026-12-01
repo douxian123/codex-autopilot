@@ -9147,6 +9147,37 @@ def test_human_verdict_close_gate():
           "机器可证的 bug 仍直达 done，自动派发闭环未被打断。")
 
 
+def test_daemon_lock_identity():
+    """锁里的 pid 被非守护进程复用时，不能把它当成活着的守护实例。"""
+    if not shutil.which("ps"):
+        print("selftest skip: 当前环境没有 ps，跳过守护锁身份回归。")
+        return
+    import importlib
+    import central_daemon
+
+    daemon = importlib.reload(central_daemon)
+    with tempfile.TemporaryDirectory(prefix="codex-autopilot-lock-identity-") as tmp:
+        runtime = Path(tmp)
+        daemon.RUNTIME = runtime
+        daemon.DAEMON_LOCK = runtime / "daemon.lock"
+        sleep = subprocess.Popen(["sleep", "10"])
+        try:
+            daemon.DAEMON_LOCK.write_text(f"{sleep.pid} now\n", encoding="utf-8")
+            if daemon._pid_is_daemon(sleep.pid):
+                raise AssertionError(f"sleep 进程被误判为守护：pid={sleep.pid}")
+            if daemon._lock_owner_alive():
+                raise AssertionError(f"外来进程持有锁时被误判为活锁：pid={sleep.pid}")
+            if not daemon.acquire_lock():
+                raise AssertionError("陈旧外来锁没有被受控接管")
+            if daemon.DAEMON_LOCK.read_text(encoding="utf-8").split()[0] != str(os.getpid()):
+                raise AssertionError("接管后锁没有写回当前守护 pid")
+        finally:
+            sleep.terminate()
+            sleep.wait(timeout=5)
+
+    print("selftest ok: 守护锁复核 pid 命令行，外来进程复用不会被当成活锁。")
+
+
 if __name__ == "__main__":
     test_disk_reap_reaps_stale_code_sign_clones()
     main()
@@ -9251,6 +9282,7 @@ if __name__ == "__main__":
     test_product_eval()
     test_portable_serve_requires_token()
     test_budget_gate()
+    test_daemon_lock_identity()
     test_compact_session_logs_is_lossless_and_under_pressure_only()
     test_rotation_streaming()
     test_human_verdict_close_gate()
