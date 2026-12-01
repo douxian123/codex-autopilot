@@ -138,10 +138,40 @@ ADV_SCREEN_IDS = FIRST_SCREEN_IDS + [
 ]
 
 
+def _provisioned_browsers():
+    """Find browsers installed outside the system Chrome bundle.
+
+    A dangling Playwright cache makes the old selector fall back to system
+    Chrome, whose code-sign clone costs ~1.5GB per gate run on this host.
+    """
+    roots = []
+    browsers_path = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+    if browsers_path:
+        roots.append(Path(browsers_path))
+    roots.append(Path.home() / "Library" / "Caches" / "ms-playwright")
+    workspace = Path.home() / ".newmax" / "workspace"
+    roots.extend(sorted(p for p in workspace.glob("*") if p.is_dir()))
+    patterns = (
+        "chromium_headless_shell-*/chrome-headless-shell-mac-*/chrome-headless-shell",
+        "chromium-*/chrome-mac-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+        "chromium-*/chrome-mac-*/Chromium.app/Contents/MacOS/Chromium",
+    )
+    found = []
+    for root in roots:
+        for pattern in patterns:
+            for candidate in sorted(root.glob(pattern)):
+                if candidate.is_file() and os.access(str(candidate), os.X_OK):
+                    found.append(str(candidate))
+    return found
+
+
 def find_chromium():
-    override = os.environ.get("AUTOPILOT_CHROMIUM")
-    if override and Path(override).is_file():
-        return override
+    for name in ("KG_EXPERIENCE_CHROME", "AUTOPILOT_CHROMIUM", "HEADLESS"):
+        override = os.environ.get(name)
+        if override and Path(override).is_file():
+            return override
+    for candidate in _provisioned_browsers():
+        return candidate
     home = Path.home()
     patterns = (
         "Library/Caches/ms-playwright/chromium_headless_shell-*/"
@@ -165,7 +195,7 @@ def find_chromium():
     return None
 
 
-def _run(chromium, workdir, args):
+def _run(chromium, workdir, args, profile=None):
     single_process = Path(chromium).name == "chrome-headless-shell"
     base = [chromium]
     if single_process:
@@ -173,7 +203,7 @@ def _run(chromium, workdir, args):
     base += ["--headless=new", "--disable-gpu", "--no-sandbox",
              "--hide-scrollbars", "--force-device-scale-factor=2",
              "--window-size=560,1600",
-             "--user-data-dir=" + str(workdir / "profile")]
+             "--user-data-dir=" + str(profile or (workdir / "profile"))]
     try:
         return subprocess.run(base + args, capture_output=True, text=True, timeout=30)
     except subprocess.TimeoutExpired as exc:
@@ -186,6 +216,80 @@ def _run(chromium, workdir, args):
         return subprocess.CompletedProcess(
             exc.cmd, 124, stdout.decode("utf-8", "replace"),
             (stderr + b"\nchromium timeout after 30s").decode("utf-8", "replace"))
+
+
+def panel_snapshot_from_dom(dom):
+    """只从 iframe 镜像节点解析快照；脚本里的答案不能算渲染结果。"""
+    m = re.search(r'id="panel-mirror"[^>]*>(.*?)</pre>', dom or "", re.S)
+    if not m:
+        return {}
+    raw = (m.group(1).replace("&quot;", '"').replace("&amp;", "&")
+           .replace("&lt;", "<").replace("&gt;", ">"))
+    try:
+        value = json.loads(raw)
+    except Exception:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def browser_candidates(chromium):
+    """主浏览器优先，候选去重；空快照时才有机会用到后面的候选。"""
+    candidates = []
+
+    def add(value):
+        if not value:
+            return
+        path = str(value)
+        if path not in candidates and Path(path).is_file():
+            candidates.append(path)
+
+    add(chromium)
+    for name in ("KG_EXPERIENCE_CHROME", "AUTOPILOT_CHROMIUM", "HEADLESS"):
+        add(os.environ.get(name))
+    for candidate in _provisioned_browsers():
+        add(candidate)
+    for name in ("chromium", "google-chrome", "chrome", "Google Chrome"):
+        add(shutil.which(name))
+    add("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+    return candidates
+
+
+def render_panel_snapshot(candidates, workdir, args, label):
+    """重试空快照，不放宽任何后续内容断言。
+
+    连跑 land 时 chrome-headless-shell 偶发启动了却没写出 panel-mirror；旧逻辑
+    只在 stdout 全空且退出码非零时换浏览器，空快照会直接 FAIL。每次尝试换一个
+    独立 profile，避免上一个 headless 实例的 profile 锁污染下一次渲染。
+    """
+    last_proc = None
+    for index, candidate in enumerate(candidates or []):
+        proc = _run(candidate, workdir, args,
+                    profile=workdir / ("panel-render-profile-%02d" % index))
+        last_proc = proc
+        snapshot = panel_snapshot_from_dom(proc.stdout or "")
+        if snapshot:
+            if index:
+                print(f"  ! {label}首轮快照为空，改用 {Path(candidate).name} "
+                      f"重试成功（第 {index + 1} 次）")
+            return snapshot, proc.stdout or "", proc
+        print(f"  ! {label}快照为空：{Path(candidate).name} "
+              f"第 {index + 1}/{len(candidates)} 次，stderr 摘要：")
+        print((proc.stderr or "")[-300:])
+    print(f"{label}没有渲染出快照（浏览器可能启动失败）。stderr 摘要：")
+    print((last_proc.stderr or "")[-600:] if last_proc else "无浏览器尝试记录")
+    return {}, (last_proc.stdout if last_proc else "") or "", last_proc
+
+
+def screenshot_command(shot_path, wrapper):
+    """Chromium 1228 截图模式会与 --virtual-time-budget 相互等待。
+
+    DOM 快照保留虚拟时间预算；截图使用等长的真实渲染超时，避免截到异步
+    渲染前的空页，也避免截图进程永久挂起。
+    """
+    return [f"--screenshot={shot_path}",
+            "--timeout=9000",
+            "--allow-file-access-from-files",
+            wrapper.as_uri()]
 
 
 def main(argv):
@@ -208,6 +312,7 @@ def main(argv):
         print("找不到 Chromium/Chrome，面板渲染检查跳过。")
         print("  可以设 AUTOPILOT_CHROMIUM 指向一个 Chrome 可执行文件后重跑。")
         return 2
+    browsers = browser_candidates(chromium)
 
     workdir = Path(tempfile.mkdtemp(prefix="autopilot-panel-render-"))
     html = PANEL.read_text(encoding="utf-8")
@@ -238,33 +343,9 @@ def main(argv):
         return path
 
     def render_snapshot(wrapper, label):
-        proc = _run(chromium, workdir, ["--virtual-time-budget=9000", "--dump-dom",
-                                        "--allow-file-access-from-files",
-                                        wrapper.as_uri()])
-        if not (proc.stdout or "").strip() and proc.returncode != 0:
-            candidates = find_chromium()
-            candidates = [c for c in candidates if c != chromium] if isinstance(candidates, list) else []
-            for fallback in candidates:
-                print(f"  ! {Path(chromium).name} 启动失败，改用 {Path(fallback).name} 重试")
-                proc = _run(fallback, workdir, ["--virtual-time-budget=9000", "--dump-dom",
-                                                "--allow-file-access-from-files",
-                                                wrapper.as_uri()])
-                if (proc.stdout or "").strip():
-                    break
-        dom = proc.stdout or ""
-        m = re.search(r'id="panel-mirror"[^>]*>(.*?)</pre>', dom, re.S)
-        result = {}
-        if m:
-            raw = (m.group(1).replace("&quot;", '"').replace("&amp;", "&")
-                   .replace("&lt;", "<").replace("&gt;", ">"))
-            try:
-                result = json.loads(raw)
-            except Exception:
-                result = {}
-        if not result:
-            print(f"{label}没有渲染出快照（浏览器可能启动失败）。stderr 摘要：")
-            print((proc.stderr or "")[-600:])
-        return result, dom, proc
+        args = ["--virtual-time-budget=9000", "--dump-dom",
+                "--allow-file-access-from-files", wrapper.as_uri()]
+        return render_panel_snapshot(browsers, workdir, args, label)
 
     wrapper = build_wrapper("panel-harness.html", payload, ids=FIRST_SCREEN_IDS + PROJECT_FOLD_IDS)
     snapshot, dom, dom_proc = render_snapshot(wrapper, "首屏")
@@ -387,6 +468,10 @@ def main(argv):
                         "status": "red"}],
         },
     }
+    if radar_folder:
+        project_fixture["engineering_radar"] = radar_folder["engineering_radar"]
+    if gate_folder:
+        project_fixture["quality_gate"] = gate_folder["quality_gate"]
     folder_payload = dict(payload)
     current_folder = {
         "id": project.get("id") or project.get("name") or "current",
@@ -803,10 +888,12 @@ setTimeout(function(){
             SHOT.parent.mkdir(parents=True, exist_ok=True)
         except OSError:
             pass
-        shot_proc = _run(chromium, workdir, [f"--screenshot={SHOT}",
-                                             "--virtual-time-budget=9000",
-                                             "--allow-file-access-from-files",
-                                             wrapper.as_uri()])
+        # Chromium 1228 的截图模式会与 --virtual-time-budget 相互等待，页面即使
+        # 是最简单的静态内容，进程也会持续挂起直到超时。先保留 DOM 快照使用的
+        # 虚拟时间预算，截图改用等长的真实渲染等待，避免截到异步渲染前的空页。
+        shot_proc = _run(chromium, workdir,
+                         screenshot_command(SHOT, wrapper),
+                         profile=workdir / "panel-shot-profile")
         if SHOT.is_file() and SHOT.stat().st_size > 0:
             print(f"  PASS  首屏截图已存：{SHOT}")
         else:

@@ -187,6 +187,8 @@ def main():
             "test-experience-contract-gate.py",
             "test-gate-experience-base.py",
             "test-panel-renderer-contract.py",
+            "test-panel-render-snapshot-retry.py",
+            "test-panel-shot-timeout.py",
             "test-panel-intent-trigger.py",
             "test-panel-no-html-fallback.py",
             "test-binding-recovery-action.py",
@@ -250,6 +252,10 @@ def main():
         # 用户共享检出常有与本次合并无关的在途改动。land 必须在对齐 ref /
         # checkout 前发现它们，改走一次性干净 worktree，不能 stash/reset 用户文件。
         run([sys.executable, str(OPS / "test-land-dirty-trunk-clean-worktree.py")],
+            cwd=str(OPS.parent), check=True)
+        # 本地 main 滞后于 origin/main 时，预检不能拿旧引用做 merge-tree；
+        # 否则对远端干净的候选分支会在 _align_main() 之前被误判成 C 组冲突。
+        run([sys.executable, str(OPS / "test-land-precheck-origin-base.py")],
             cwd=str(OPS.parent), check=True)
         # supersede / land 每拍 `× 主干工作树切不到 main` 的那条：trunk 与 main 没有
         # 共同祖先，且两份追加型台账的工作副本是旧截断版，`git checkout --detach main`
@@ -520,6 +526,9 @@ def main():
         if not _kgctl._is_network_unreachable(
                 "fatal: unable to access: Failed to connect to 127.0.0.1 port 9674"):
             raise AssertionError("网络不可达没有被识别为可离线收口")
+        if not _kgctl._is_network_unreachable(
+                "fatal: unable to access: Error in the HTTP2 framing layer"):
+            raise AssertionError("HTTP2 framing 抖动没有被识别为可离线收口")
         if _kgctl._is_network_unreachable("fatal: Authentication failed for repository"):
             raise AssertionError("认证失败被错误地识别为网络抖动")
 
@@ -1310,6 +1319,68 @@ def test_stale_lock_selfheals_and_never_deletes_others():
         import shutil
         shutil.rmtree(tmp, ignore_errors=True)
     print("selftest ok: 僵死锁自愈、活锁不被误删、隔离证据按 keep 剪枝。")
+
+
+def test_daemon_lock_rejects_reused_pid():
+    """守护锁里的 pid 被别的进程复用时，必须按陈旧锁回收。
+
+    2026-11-29 真机现场：陈旧锁写着 pid 828，828 已被 ToDesk 复用。旧判据只看
+    kill(pid, 0)，launchd 每轮误判「已有实例」并以 exit 1 退出，product_eval
+    因此长期显示「守护未运行」。这里同时锁住两边：外来进程复用 pid 不许挡住
+    新守护；真正的 central_daemon.py --loop 仍必须让位，不能被误删。
+    """
+    import importlib
+    import subprocess
+    import sys
+    import tempfile
+    from pathlib import Path
+    from unittest import mock
+
+    ops = Path(__file__).resolve().parent
+    if str(ops) not in sys.path:
+        sys.path.insert(0, str(ops))
+    import central_daemon
+    importlib.reload(central_daemon)
+
+    foreign_pid = 828 if os.getpid() != 828 else 999999
+    with tempfile.TemporaryDirectory(prefix="autopilot-daemon-lock-") as tmp:
+        runtime = Path(tmp)
+        lock = runtime / "daemon.lock"
+        saved_runtime, saved_lock = central_daemon.RUNTIME, central_daemon.DAEMON_LOCK
+        try:
+            central_daemon.RUNTIME = runtime
+            central_daemon.DAEMON_LOCK = lock
+            lock.write_text(f"{foreign_pid} 2026-11-29 14:26:36\n", encoding="utf-8")
+            with mock.patch.object(central_daemon, "_pid_alive", return_value=True), \
+                 mock.patch.object(central_daemon, "proc_run", return_value=(
+                     subprocess.CompletedProcess(
+                         ["ps"], 0,
+                         "/Applications/ToDesk.app/Contents/MacOS/ToDesk_Session_Proxy\n",
+                         ""))):
+                if central_daemon._lock_owner_alive():
+                    raise AssertionError("复用 pid 的外来进程被当成 autopilot 守护")
+                if not central_daemon.acquire_lock():
+                    raise AssertionError("陈旧锁没被回收，新守护永远起不来")
+                if lock.read_text(encoding="utf-8").split()[0] != str(os.getpid()):
+                    raise AssertionError("新守护没有把锁改写为自己的 pid")
+
+                lock.write_text(f"{foreign_pid} 2026-11-29 14:26:36\n", encoding="utf-8")
+                daemon_cmd = (
+                    f"/opt/homebrew/opt/python@3.14/bin/python3.14 "
+                    f"{ops / 'central_daemon.py'} --loop --interval 15 --max-land 3\n")
+                with mock.patch.object(central_daemon, "proc_run", return_value=(
+                        subprocess.CompletedProcess(["ps"], 0, daemon_cmd, ""))):
+                    if not central_daemon._lock_owner_alive():
+                        raise AssertionError("真正的守护锁被误判为陈旧")
+                    before = lock.read_text(encoding="utf-8")
+                    if central_daemon.acquire_lock():
+                        raise AssertionError("活守护的锁被第二个实例抢占")
+                    if lock.read_text(encoding="utf-8") != before:
+                        raise AssertionError("活守护的锁被改写")
+        finally:
+            central_daemon.RUNTIME = saved_runtime
+            central_daemon.DAEMON_LOCK = saved_lock
+    print("selftest ok: 复用 pid 的陈旧守护锁会自愈，活守护的锁不会被抢占。")
 
 
 def test_remote_benchmark_pollution_failclosed():
@@ -4015,6 +4086,8 @@ def test_verify_and_truth():
         "fatal: unable to access ...: SSL connection timeout")
     assert central_config.is_network_unreachable(
         "fatal: unable to access ...: Empty reply from server")
+    assert central_config.is_network_unreachable(
+        "fatal: unable to access ...: Error in the HTTP2 framing layer")
     assert not central_config.is_network_unreachable(
         "fatal: authentication failed")
 
@@ -5558,7 +5631,11 @@ def test_parallel_exec_slots():
                 assert all(j["proc"].poll() is None
                            for j in workers["exec_jobs"].values()), workers
                 release.touch()
-                deadline = _time.time() + 15
+                # 落盘是串行的：10 个 worker 在完整门禁套件里会争抢 git/CPU，
+                # 固定 15 秒只够 landed 3~6 个。这里按槽位数给有界预算，
+                # 仍要求全部 landed 且没有残留 jobs，不放宽任何结果断言。
+                land_budget = max(15, slots * 8)
+                deadline = _time.time() + land_budget
                 landed = []
                 all_results = []
                 while _time.time() < deadline and len(landed) < slots:
@@ -9085,6 +9162,37 @@ def test_human_verdict_close_gate():
           "机器可证的 bug 仍直达 done，自动派发闭环未被打断。")
 
 
+def test_daemon_lock_identity():
+    """锁里的 pid 被非守护进程复用时，不能把它当成活着的守护实例。"""
+    if not shutil.which("ps"):
+        print("selftest skip: 当前环境没有 ps，跳过守护锁身份回归。")
+        return
+    import importlib
+    import central_daemon
+
+    daemon = importlib.reload(central_daemon)
+    with tempfile.TemporaryDirectory(prefix="codex-autopilot-lock-identity-") as tmp:
+        runtime = Path(tmp)
+        daemon.RUNTIME = runtime
+        daemon.DAEMON_LOCK = runtime / "daemon.lock"
+        sleep = subprocess.Popen(["sleep", "10"])
+        try:
+            daemon.DAEMON_LOCK.write_text(f"{sleep.pid} now\n", encoding="utf-8")
+            if daemon._pid_is_daemon(sleep.pid):
+                raise AssertionError(f"sleep 进程被误判为守护：pid={sleep.pid}")
+            if daemon._lock_owner_alive():
+                raise AssertionError(f"外来进程持有锁时被误判为活锁：pid={sleep.pid}")
+            if not daemon.acquire_lock():
+                raise AssertionError("陈旧外来锁没有被受控接管")
+            if daemon.DAEMON_LOCK.read_text(encoding="utf-8").split()[0] != str(os.getpid()):
+                raise AssertionError("接管后锁没有写回当前守护 pid")
+        finally:
+            sleep.terminate()
+            sleep.wait(timeout=5)
+
+    print("selftest ok: 守护锁复核 pid 命令行，外来进程复用不会被当成活锁。")
+
+
 if __name__ == "__main__":
     test_disk_reap_reaps_stale_code_sign_clones()
     main()
@@ -9107,9 +9215,17 @@ if __name__ == "__main__":
     test_conflict_decision_hold_survives_existing_markers()
     test_prune_keeps_open_resolve_hold()
     test_reset_trunk_truth_conflict()
+    run([sys.executable, str(OPS / "test-push-remote-truth-conflict.py")],
+        cwd=str(OPS.parent))
+    # 2026-11-28 现场：本地路径远端把 main 挂在 worktree 上时，旧实现等到五次
+    # push 失败才暴露，期间 merge/门禁/台账都已写。这条门禁要求写前 fail-closed，
+    # 且裸远端与显式允许更新当前分支的配置不被误伤。
+    run([sys.executable, str(OPS / "test-land-local-remote-worktree-guard.py")],
+        cwd=str(OPS.parent))
     test_sync_trunk_truth_failclosed_non_truth()
     test_publish_lock_and_origin_containment()
     test_stale_lock_selfheals_and_never_deletes_others()
+    test_daemon_lock_rejects_reused_pid()
     test_remote_benchmark_pollution_failclosed()
     test_control_state()
     test_project_auto_exec_default_is_off()
@@ -9181,6 +9297,7 @@ if __name__ == "__main__":
     test_product_eval()
     test_portable_serve_requires_token()
     test_budget_gate()
+    test_daemon_lock_identity()
     test_compact_session_logs_is_lossless_and_under_pressure_only()
     test_rotation_streaming()
     test_human_verdict_close_gate()
