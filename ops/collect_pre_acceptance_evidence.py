@@ -163,6 +163,25 @@ def _record(root: Path, item_id: str, *, status: str, command: list[str],
         artifacts=artifacts, reason=reason)
 
 
+def _expected_version(root: Path) -> str:
+    """绑定当前树的 HEAD，避免旧提交证据被算作当前版本通过。"""
+    try:
+        result = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
+                                capture_output=True, text=True, check=False)
+    except OSError:
+        return ""
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def _acceptance_scope(expected_version: str) -> dict[str, Any]:
+    """采集时按当前 HEAD 判定所有检查项，不修改用户范围文件。"""
+    return {
+        "status": "selected_checks",
+        "selected_checks": sorted(pre_acceptance._CHECK_IDS),
+        "expected_version": expected_version,
+    }
+
+
 def _run(root: Path, command: list[str]) -> tuple[int, str, str]:
     try:
         completed = subprocess.run(command, cwd=str(root), capture_output=True,
@@ -174,8 +193,24 @@ def _run(root: Path, command: list[str]) -> tuple[int, str, str]:
 
 def collect(root: Path) -> dict[str, Any]:
     root = root.resolve()
+    expected_version = _expected_version(root)
     executed: list[dict[str, Any]] = []
     valid_browser: dict[str, Any] | None = None
+    if not expected_version:
+        return {
+            "ok": False,
+            "failed_command": "version",
+            "executed": executed,
+            "pre_acceptance": pre_acceptance.evaluate(root),
+        }
+    # 采集结果必须按当前 HEAD 判定；不把旧版本证据混进本次验收。
+    return _collect_with_scope(
+        root, _acceptance_scope(expected_version), executed, valid_browser)
+
+
+def _collect_with_scope(root: Path, scope: dict[str, Any],
+                        executed: list[dict[str, Any]],
+                        valid_browser: dict[str, Any] | None) -> dict[str, Any]:
     for command_key, item_ids, evidence_types, artifacts, reason in BINDINGS:
         command = COMMANDS[command_key]
         returncode, stdout, stderr = _run(root, command)
@@ -206,7 +241,7 @@ def collect(root: Path) -> dict[str, Any]:
                 "ok": False,
                 "failed_command": command_key,
                 "executed": executed,
-                "pre_acceptance": pre_acceptance.evaluate(root),
+                "pre_acceptance": pre_acceptance.evaluate(root, scope),
             }
 
     self_command = [sys.executable, "ops/collect_pre_acceptance_evidence.py"]
@@ -216,7 +251,7 @@ def collect(root: Path) -> dict[str, Any]:
                 artifacts=["ops/truth/pre_acceptance.jsonl"],
                 reason="采集器把真实命令结果逐项写入台账，含版本、命令、cwd 和退出码")
 
-    result = pre_acceptance.evaluate(root)
+    result = pre_acceptance.evaluate(root, scope)
     return {
         "ok": True,
         "executed": executed,

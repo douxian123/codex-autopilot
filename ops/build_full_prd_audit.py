@@ -74,11 +74,13 @@ def _key_for_contract(index: int, section: str) -> str:
     return f"M{index - 23:02d}"
 
 
-def _contract_verdict(key: str, checked: bool, text: str) -> str:
+def _contract_verdict(key: str, checked: bool, text: str, *,
+                      evidence_rows: int, passed: int, pre_status: str) -> str:
     if key == "P01":
         return "未闭环：小白首次现场试用仍为 unknown"
     if "交付前预验收" in text or "逐条" in text:
-        return "当前反证：pre_acceptance=unknown，无逐项证据，不能按勾选认定闭环"
+        return (f"当前反证：pre_acceptance={pre_status}，逐项证据 {evidence_rows} 行、"
+                f"通过 {passed} 条，不能按勾选认定闭环")
     if checked:
         return "机器层达成；人工签收/现场层仍受全局缺口约束"
     return "未闭环"
@@ -93,7 +95,7 @@ def _status_label(state: str) -> str:
         "pass": "通过",
         "fail": "失败",
         "blocked": "阻塞",
-        "unknown": "未知（无逐项证据）",
+        "unknown": "未知（证据不足）",
         "not_applicable": "不适用",
         "not_selected": "未纳入当前范围（非通过）",
     }.get(state, state)
@@ -165,7 +167,11 @@ def build() -> str:
     lines.append("| --- | --- | --- | --- | --- |")
     for index, item in enumerate(contract, 1):
         key = _key_for_contract(index, item["section"])
-        verdict = _contract_verdict(key, item["checked"], item["text"])
+        verdict = _contract_verdict(
+            key, item["checked"], item["text"],
+            evidence_rows=evidence_rows,
+            passed=pre.get("passed", 0),
+            pre_status=pre["status"])
         lines.append(f"| {key} | {_md_cell(item['section'])} | {_md_cell(item['text'])} | "
                      f"{'是' if item['checked'] else '否'} | {_md_cell(verdict)} |")
     lines.append("")

@@ -29,6 +29,9 @@ def main() -> int:
     check("产品级首项仍标记未闭环", "P01 | 6.1 产品级验收" in report
           and "未闭环：小白首次现场试用仍为 unknown" in report)
     check("PM 预验收项按当前反证判定", "pre_acceptance=unknown" in report)
+    check("预验收反证按真实台账动态表述",
+          "逐项证据" in report and "行、通过" in report
+          and "无逐项证据，不能按勾选认定闭环" not in report)
     check("预验收 113 条全部列出",
           all(f"{prefix}-{n:03d}" in report
               for prefix, n in (("ENG", 15), ("FE", 34), ("UX", 15),
