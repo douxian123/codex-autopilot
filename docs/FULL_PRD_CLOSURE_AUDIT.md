@@ -1,13 +1,13 @@
 # 全量 PRD 逐项实现闭环审计
 
-> 生成时间：2026-12-02T04:51:12+0800
+> 生成时间：2026-12-02T05:09:56+0800
 > 权威源：`docs/PRODUCT_CONTRACT.md`、`docs/PRE_ACCEPTANCE_STANDARD.md`、`docs/closure_plan.json`、`ops/truth/*.jsonl`、当前 `pre_acceptance` 判定。
 
 ## 结论先行
 
 - **不能宣称全量 PRD 100% 闭环生效。** 机器发布判据 5/5、九阶段施工计划全 done，只证明工程链和发布一致性；不等于逐项预验收通过、人工签收完成或现场可用。
 - 产品契约共 32 条：产品级 13 条中第 1 条仍 unknown，工程级 10 条与 PM 质量 9 条在文本上勾选，但其中「通知用户前逐项预验收 pass」被当前 `pre_acceptance=unknown` 反证。
-- 预验收字典共 113 条；当前纳入范围 113 条（未纳入 0 条），证据版本锚点 `356dc7f6401aa23f19072930ba9b4f72b5d6f028`，逐项证据文件 `ops/truth/pre_acceptance.jsonl` 存在（51 行），状态为 unknown：通过 17 条、unknown 96 条。未纳入项不能算通过。
+- 预验收字典共 113 条；当前纳入范围 113 条（未纳入 0 条），证据版本锚点 `c83df0a81da13e6bfd18716f58c2598409465ef3`，逐项证据文件 `ops/truth/pre_acceptance.jsonl` 存在（68 行），状态为 unknown：通过 17 条、unknown 96 条。未纳入项不能算通过。
 - 验收台账按同 id 收敛：原始 340 行、唯一 id 275 条；状态计数 {"void": 37, "verified": 229, "todo": 8, "wip": 1}。人工待签 9 条，机器 open 0 条。
 - 问题台账仍开：3 条；其中 L-0020 是「完整可对外顺畅产品」诉求，L-0021 是「面板真实运行和信息承载量」诉求，L-0019 是面板自然语言入口人工待确认。
 - 官方 ChatGPT 登录 / 原生 remote-control 配对仍未闭环；当前主档是自有 API key，不能替用户切登录或重启常驻服务。小白用户首次现场试用仍 unknown，发布动作未拍板。
@@ -45,7 +45,7 @@
 | M02 | 6.3 PM 质量验收 | 自研项能说明为什么没有采用成熟轮子，且范围不超出差异化目标。证据：产品契约第 1 节与第 7 节的竞品吸收边界，以及 PM 研究决策门禁。 | 是 | 机器层达成；人工签收/现场层仍受全局缺口约束 |
 | M03 | 6.3 PM 质量验收 | 施工项有依赖图、文件占地和冲突关系；重复工作不会并行覆盖。证据：`python3 ops/test-pm-closure-loop.py`、`python3 ops/selftest.py` 的 overlap 与 worker 门禁。 | 是 | 机器层达成；人工签收/现场层仍受全局缺口约束 |
 | M04 | 6.3 PM 质量验收 | 验收项能从用户预期推导，机器项和人工项分开；机器先验收，人工只处理剩余判断。证据：`python3 ops/test-acceptance-criteria.py`、`python3 ops/test-acceptance-selfcheck.py`。 | 是 | 机器层达成；人工签收/现场层仍受全局缺口约束 |
-| M05 | 6.3 PM 质量验收 | 验收管家在通知用户前必须完成产品级预验收：工程与后端、真实前端视觉/交互、小白可理解性、PRD 与用户预期对齐、证据审计五类基础检查，以及动态范围选中的安全、发布、AI 输出专项检查逐条 `pass`；任一失败、`unknown` 或未映射风险都先返修/补证据，不进入用户验收台。证据：`docs/PRE_ACCEPTANCE_STANDARD.md`、`python3 ops/test-pre-acceptance.py`、`python3 ops/test-specialized-acceptance-executors.py`、面板 `交付前自检` 区块。 | 是 | 当前反证：pre_acceptance=unknown，逐项证据 51 行、通过 17 条，不能按勾选认定闭环 |
+| M05 | 6.3 PM 质量验收 | 验收管家在通知用户前必须完成产品级预验收：工程与后端、真实前端视觉/交互、小白可理解性、PRD 与用户预期对齐、证据审计五类基础检查，以及动态范围选中的安全、发布、AI 输出专项检查逐条 `pass`；任一失败、`unknown` 或未映射风险都先返修/补证据，不进入用户验收台。证据：`docs/PRE_ACCEPTANCE_STANDARD.md`、`python3 ops/test-pre-acceptance.py`、`python3 ops/test-specialized-acceptance-executors.py`、面板 `交付前自检` 区块。 | 是 | 当前反证：pre_acceptance=unknown，逐项证据 68 行、通过 17 条，不能按勾选认定闭环 |
 | M06 | 6.3 PM 质量验收 | 产品结果不达标时，即使代码和测试通过，PM 也不能关闭项目。证据：`python3 ops/test-closure-package.py` 的真实入口证据闸门与主线的 outcome review 约定。 | 是 | 机器层达成；人工签收/现场层仍受全局缺口约束 |
 | M07 | 6.3 PM 质量验收 | 每轮收口都有 outcome review：继续、修实现、重新研究、重新规划、等待用户或关闭。证据：`docs/OPENSOURCE_RESEARCH.md` 的路线内化说明与 `python3 ops/test-prd-evolution.py` 的决策闸。 | 是 | 机器层达成；人工签收/现场层仍受全局缺口约束 |
 | M08 | 6.3 PM 质量验收 | PRD 修订台账有候选、决策、证据和 PRD 更新状态；高影响未决项会挡住 execute。证据：`python3 ops/test-prd-evolution.py`。 | 是 | 机器层达成；人工签收/现场层仍受全局缺口约束 |
@@ -69,7 +69,7 @@
 
 ## 三、预验收字典 113 条逐项判定
 
-当前 `pre_acceptance.evaluate()`（全量 113 条，expected_version=`356dc7f6401aa23f19072930ba9b4f72b5d6f028`）：status=`unknown`，label=`验收管家：有逐项缺证据或未判定，不通知你验收`，纳入 113 条，selected categories=engineering, frontend, comprehension, alignment, evidence, security, deployment, ai_output。专项类别已纳入同一版本判定；未取得对应证据的项仍按 unknown 处理。
+当前 `pre_acceptance.evaluate()`（全量 113 条，expected_version=`c83df0a81da13e6bfd18716f58c2598409465ef3`）：status=`unknown`，label=`验收管家：有逐项缺证据或未判定，不通知你验收`，纳入 113 条，selected categories=engineering, frontend, comprehension, alignment, evidence, security, deployment, ai_output。专项类别已纳入同一版本判定；未取得对应证据的项仍按 unknown 处理。
 
 逐项统计：{"total_dictionary": 113, "selected": 113, "not_selected": 0, "selected_states": {"unknown": 96, "pass": 17}}
 
