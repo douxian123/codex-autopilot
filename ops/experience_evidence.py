@@ -39,7 +39,8 @@ VIEWPORTS = [
     {"name": "host_panel", "width": 780, "height": 900},
     {"name": "minimum_viewport", "width": 360, "height": 720},
 ]
-CHECK_NAMES = ("no-overflow", "no-clipping", "accessible-names", "focus-visible")
+CHECK_NAMES = ("no-overflow", "no-clipping", "accessible-names", "focus-visible",
+               "console-clean")
 STATES = ("default", "loading", "empty", "error", "success", "focus")
 
 
@@ -295,6 +296,50 @@ def _free_port():
     return port
 
 
+def _browser_findings(events):
+    """Turn real CDP events into attributable browser errors.
+
+    A clean run means no page exception, console error, log error, failed
+    request or unhandled HTTP error was observed for that state. Events are
+    consumed as raw input; this function only classifies them.
+    """
+    findings = []
+    for event in events or []:
+        method = str(event.get("method") or "")
+        params = event.get("params") or {}
+        if method == "Runtime.exceptionThrown":
+            details = params.get("exceptionDetails") or {}
+            text = str(details.get("text") or details.get("exception", {}).get("description") or "page exception")
+            findings.append({"kind": "pageerror", "detail": text[:300]})
+        elif method == "Runtime.consoleAPICalled":
+            if str(params.get("type") or "") == "error":
+                args = params.get("args") or []
+                text = " ".join(str(a.get("value") or a.get("description") or "") for a in args).strip()
+                findings.append({"kind": "console-error", "detail": (text or "console.error")[:300]})
+        elif method == "Log.entryAdded":
+            entry = params.get("entry") or {}
+            if str(entry.get("level") or "") == "error":
+                findings.append({
+                    "kind": "log-error",
+                    "detail": str(entry.get("text") or entry.get("url") or "browser log error")[:300],
+                })
+        elif method == "Network.loadingFailed":
+            findings.append({
+                "kind": "request-failed",
+                "detail": "%s %s" % (params.get("errorText") or "request failed",
+                                     params.get("type") or ""),
+            })
+        elif method == "Network.responseReceived":
+            response = params.get("response") or {}
+            status = int(response.get("status") or 0)
+            if status >= 400:
+                findings.append({
+                    "kind": "http-error",
+                    "detail": "%s %s" % (status, response.get("url") or ""),
+                })
+    return findings
+
+
 def _state_payload(state):
     """Minimal but real panel state; values mirror the runtime status shape."""
     return {
@@ -463,6 +508,7 @@ class CDP(object):
         self.ws = websocket
         self.url = url
         self.next_id = 0
+        self.events = []
 
     def call(self, method, params=None):
         self.next_id += 1
@@ -470,11 +516,22 @@ class CDP(object):
         self.ws.send(json.dumps({"id": request_id, "method": method, "params": params or {}}))
         while True:
             message = json.loads(self.ws.recv())
+            # CDP events are not call responses. Keep them with the call that was
+            # in flight so the runner can attribute browser errors to the exact
+            # viewport/state instead of losing them as unrelated messages.
+            if message.get("method") and "id" not in message:
+                self.events.append(message)
+                continue
             if message.get("id") != request_id:
                 continue
             if "error" in message:
                 raise EvidenceError("%s: %s" % (method, message["error"]))
             return message.get("result", {})
+
+    def drain_events(self):
+        events = list(self.events)
+        self.events = []
+        return events
 
     def evaluate(self, expression, await_promise=True):
         result = self.call("Runtime.evaluate", {
@@ -537,6 +594,7 @@ def run_browser_checks(panel=PANEL, chrome=None, include_screenshots=True):
     port = _free_port()
     checks = []
     screenshots = []
+    browser_findings = []
     tmp = tempfile.mkdtemp(prefix="autopilot-experience-")
     proc = None
     ws = None
@@ -548,6 +606,8 @@ def run_browser_checks(panel=PANEL, chrome=None, include_screenshots=True):
         cdp = CDP(ws, ws_url)
         cdp.call("Page.enable")
         cdp.call("Runtime.enable")
+        cdp.call("Log.enable")
+        cdp.call("Network.enable")
         for viewport in VIEWPORTS:
             cdp.call("Emulation.setDeviceMetricsOverride", {
                 "width": viewport["width"],
@@ -556,6 +616,7 @@ def run_browser_checks(panel=PANEL, chrome=None, include_screenshots=True):
                 "mobile": False,
             })
             cdp.call("Page.navigate", {"url": panel.resolve().as_uri()})
+            cdp.drain_events()
             deadline = time.monotonic() + 8
             while time.monotonic() < deadline:
                 ready = cdp.evaluate("document.readyState === 'complete' && !!document.getElementById('stateLabel')")
@@ -588,6 +649,9 @@ def run_browser_checks(panel=PANEL, chrome=None, include_screenshots=True):
                     focus_measurement = cdp.evaluate(_driver_js(state, inject=False))
                     if isinstance(focus_measurement, dict):
                         measurement = focus_measurement
+                findings = _browser_findings(cdp.drain_events())
+                browser_findings.extend({"viewport": viewport["name"], "state": state, **item}
+                                        for item in findings)
                 for check_name, key in (
                     ("no-overflow", "no_overflow"),
                     ("no-clipping", "no_clipping"),
@@ -605,6 +669,16 @@ def run_browser_checks(panel=PANEL, chrome=None, include_screenshots=True):
                         "state_label": measurement.get("state_label", ""),
                         "source": "chrome-cdp-rendered-panel",
                     })
+                checks.append({
+                    "name": "console-clean",
+                    "viewport": viewport["name"],
+                    "state": state,
+                    "status": "pass" if not findings else "fail",
+                    "details": findings[:20],
+                    "text_length": measurement.get("text_length", 0),
+                    "state_label": measurement.get("state_label", ""),
+                    "source": "chrome-cdp-runtime-log-network",
+                })
                 if include_screenshots and state in ("default", "focus"):
                     shot = cdp.call("Page.captureScreenshot", {"format": "png"})
                     screenshots.append({
@@ -617,6 +691,7 @@ def run_browser_checks(panel=PANEL, chrome=None, include_screenshots=True):
             "panel_sha256": _sha256(panel),
             "checks": checks,
             "screenshots": screenshots,
+            "browser_findings": browser_findings,
         }
     finally:
         if ws:

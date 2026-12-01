@@ -22,7 +22,7 @@
     "contrast_required": true,
     "non_color_status_required": true
   },
-  "machine_checks": ["no-overflow", "no-clipping", "accessible-names", "focus-visible"],
+  "machine_checks": ["no-overflow", "no-clipping", "accessible-names", "focus-visible", "console-clean"],
   "human_checks": ["attention-order", "information-density", "task-completion"],
   "exceptions": [],
   "evidence_policy": {
