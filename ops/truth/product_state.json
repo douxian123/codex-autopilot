@@ -138,15 +138,6 @@
   },
   {
    "area": "发布与守护现场",
-   "behavior": "preview.152 候选已基于 origin/main 5d93f92bb 做成快进分支 codex/preview152-rebase-remote-20261129（ahead 3），门禁四项全绿并写 A-0289；但 kgctl land 继续以本地旧 main 938c837dd 为基准，合并预演冲突 docs/PRODUCT_MAINLINE.md 与 ops/truth/product_state.json，拒绝落盘。没有强切本地 main、没有强推、没有换代。",
-   "why": "把候选已经可合入远端、但本地 main 引用滞后导致 land 拒绝的真实卡点写进面板，避免把源码候选误报成已落盘。",
-   "files": [
-    "ops/central_daemon.py",
-    "plugin/.codex-plugin/plugin.json",
-    "docs/PREVIEW.md",
-    "docs/BETA_LOCAL_TRIAL.md"
-   ],
-   "updated": "2026-11-29"
   }
  ]
 }

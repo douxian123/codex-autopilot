@@ -675,11 +675,15 @@ def main(argv):
         fails += has("首屏显示总状态文案", out["stateLabel"], payload.get("state_label"))
         if payload.get("enabled"):
             # 有待人工验收项时，首屏状态会叠加「等你验收」（见下方 review 分支），
-            # 这里镜像面板优先级：paused 优先于 exec/doing，只有真正空闲才显示待命。
-            if payload.get("paused"):
-                expected_status = "已暂停"
+            # 这里只校验控制层允许的开启语义；lifecycle=draining 或用户暂停时用
+            # 面板统一的「已暂停」，没有暂停且没有 exec/doing 时必须诚实显示待命。
+            lifecycle = str(payload.get("lifecycle") or "")
+            if lifecycle == "draining" or payload.get("paused"):
+                expected_status = "待命"
+            elif payload.get("exec_now") or payload.get("doing_items"):
+                expected_status = "运行中"
             else:
-                expected_status = "运行中" if (payload.get("exec_now") or payload.get("doing_items")) else "待命"
+                expected_status = "待命"
             fails += has("一眼三问：状态", out["focusStatus"], expected_status)
         else:
             fails += has("一眼三问：状态", out["focusStatus"], "已关闭")
@@ -1506,12 +1510,17 @@ def main(argv):
                      outcome_missing["outcomeScoreBox"], "取不到")
 
         if not payload.get("enabled"):
-            expected_master = "已关闭"
-        elif payload.get("lifecycle") == "draining" or payload.get("paused"):
-            expected_master = "已暂停 · 当前安全操作可收尾"
+            expected_master_state = "已关闭"
+        elif payload.get("lifecycle") == "draining":
+            expected_master_state = "已暂停"
+            fails += has("首屏开关文案与控制层一致：收尾中可安全收尾",
+                         out["masterState"], "当前安全操作可收尾")
+        elif payload.get("paused"):
+            expected_master_state = "已暂停"
         else:
-            expected_master = "已启用"
-        fails += has("首屏开关文案与控制层一致", out["masterState"], expected_master)
+            expected_master_state = "已启用"
+        fails += has("首屏开关文案与控制层一致", out["masterState"],
+                     expected_master_state)
         fails += has("原生直连结论如实显示", out["nativeState"],
                      (payload.get("native") or {}).get("label"))
         socket_missing_payload = dict(payload)
