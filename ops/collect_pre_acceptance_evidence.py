@@ -156,21 +156,17 @@ def validate_browser_evidence(root: Path) -> dict[str, Any]:
 
 def _record(root: Path, item_id: str, *, status: str, command: list[str],
             returncode: int, evidence_types: list[str], artifacts: list[str],
-            stdout: str = "", stderr: str = "", reason: str = "") -> dict[str, Any]:
+            stdout: str = "", stderr: str = "", reason: str = "",
+            version: str = "") -> dict[str, Any]:
     return acceptance_evidence.record_result(
         root, item_id, status=status, command=command, returncode=returncode,
         stdout=stdout, stderr=stderr, evidence_types=evidence_types,
-        artifacts=artifacts, reason=reason)
+        artifacts=artifacts, reason=reason, version=version)
 
 
 def _expected_version(root: Path) -> str:
-    """绑定当前树的 HEAD，避免旧提交证据被算作当前版本通过。"""
-    try:
-        result = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
-                                capture_output=True, text=True, check=False)
-    except OSError:
-        return ""
-    return result.stdout.strip() if result.returncode == 0 else ""
+    """绑定最近一次交付代码提交，避免台账提交让刚采的证据立刻过期。"""
+    return acceptance_evidence.expected_version(root)
 
 
 def _acceptance_scope(expected_version: str) -> dict[str, Any]:
@@ -211,6 +207,7 @@ def collect(root: Path) -> dict[str, Any]:
 def _collect_with_scope(root: Path, scope: dict[str, Any],
                         executed: list[dict[str, Any]],
                         valid_browser: dict[str, Any] | None) -> dict[str, Any]:
+    expected_version = str(scope.get("expected_version") or "")
     for command_key, item_ids, evidence_types, artifacts, reason in BINDINGS:
         command = COMMANDS[command_key]
         returncode, stdout, stderr = _run(root, command)
@@ -234,7 +231,8 @@ def _collect_with_scope(root: Path, scope: dict[str, Any],
                     status="pass" if ok else "fail",
                     command=command, returncode=effective_rc,
                     evidence_types=evidence_types, artifacts=artifacts,
-                    stdout=stdout, stderr=stderr, reason=effective_reason)
+                    stdout=stdout, stderr=stderr, reason=effective_reason,
+                    version=expected_version)
         executed.append({"command_key": command_key, "ok": ok, "returncode": effective_rc})
         if not ok:
             return {
@@ -249,7 +247,8 @@ def _collect_with_scope(root: Path, scope: dict[str, Any],
         _record(root, item_id, status="pass", command=self_command, returncode=0,
                 evidence_types=evidence_types,
                 artifacts=["ops/truth/pre_acceptance.jsonl"],
-                reason="采集器把真实命令结果逐项写入台账，含版本、命令、cwd 和退出码")
+                reason="采集器把真实命令结果逐项写入台账，含版本、命令、cwd 和退出码",
+                version=expected_version)
 
     result = pre_acceptance.evaluate(root, scope)
     return {

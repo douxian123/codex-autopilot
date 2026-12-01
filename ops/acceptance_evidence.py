@@ -35,6 +35,33 @@ def _commit(root: Path) -> str:
         return ""
 
 
+# 证据版本锚点只随真实代码/契约变化前进。台账、生成报告、浏览器证据产物
+# 都不是被验收的交付代码；若把 chore(truth) 也当成版本，落盘后的证据会
+# 在下一次审计时全部变成旧版本，形成「刚采完就失效」的假红灯。
+_GENERATED_PATHS = (
+    ":(exclude)ops/truth/**",
+    ":(exclude)docs/PROJECT_STATUS.md",
+    ":(exclude)docs/PRODUCT_MAINLINE.md",
+    ":(exclude)docs/FULL_PRD_CLOSURE_AUDIT.md",
+    ":(exclude)docs/experience/experience-evidence.json",
+    ":(exclude)docs/experience/experience-screenshots/**",
+)
+
+
+def expected_version(root: Path) -> str:
+    """返回最近一次影响交付代码的提交，作为逐项证据的版本锚点。"""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), "log", "-1", "--format=%H", "--", ".",
+             *_GENERATED_PATHS],
+            capture_output=True, text=True, check=False)
+        if result.returncode == 0 and result.stdout.strip():
+            return result.stdout.strip()
+    except OSError:
+        return ""
+    return ""
+
+
 def _command_text(command: Iterable[str]) -> str:
     return " ".join(str(part) for part in command)
 
@@ -43,7 +70,7 @@ def record_result(root: Path, item_id: str, *, status: str, command: list[str],
                   returncode: int, stdout: str = "", stderr: str = "",
                   evidence_types: list[str] | None = None,
                   artifacts: list[str] | None = None,
-                  reason: str = "") -> dict[str, Any]:
+                  reason: str = "", version: str | None = None) -> dict[str, Any]:
     """追加一条有 provenance 的标准结果。"""
     spec = acceptance_dictionary.BY_ID.get(item_id)
     if not spec:
@@ -58,7 +85,7 @@ def record_result(root: Path, item_id: str, *, status: str, command: list[str],
         "item_id": item_id,
         "status": "pass" if status == "pass" and returncode == 0 else "fail",
         "evidence_types": evidence,
-        "version": _commit(root),
+        "version": _commit(root) if version is None else str(version or ""),
         "commands": [cmd],
         "artifacts": artifacts or [],
         "summary": f"{result}：{cmd}（exit {returncode}）",
