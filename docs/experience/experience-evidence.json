@@ -1,6 +1,6 @@
 {
-  "browser": "Chrome/158.0.8127.90",
-  "browser_product": "Chrome/158.0.8127.90",
+  "browser": "Chrome/149.0.7827.55",
+  "browser_product": "HeadlessChrome/149.0.7827.55",
   "panel_sha256": "2259ce2cc4487ab46c40a91ca11970ea130f4f9a75b5c442a5570a8ef2af6b02",
   "checks": [
     {
@@ -44,6 +44,16 @@
       "source": "chrome-cdp-rendered-panel"
     },
     {
+      "name": "console-clean",
+      "viewport": "host_panel",
+      "state": "default",
+      "status": "pass",
+      "details": [],
+      "text_length": 129,
+      "state_label": "自动运行中",
+      "source": "chrome-cdp-runtime-log-network"
+    },
+    {
       "name": "no-overflow",
       "viewport": "host_panel",
       "state": "loading",
@@ -82,6 +92,16 @@
       "text_length": 129,
       "state_label": "正在判断下一步",
       "source": "chrome-cdp-rendered-panel"
+    },
+    {
+      "name": "console-clean",
+      "viewport": "host_panel",
+      "state": "loading",
+      "status": "pass",
+      "details": [],
+      "text_length": 129,
+      "state_label": "正在判断下一步",
+      "source": "chrome-cdp-runtime-log-network"
     },
     {
       "name": "no-overflow",
@@ -124,6 +144,16 @@
       "source": "chrome-cdp-rendered-panel"
     },
     {
+      "name": "console-clean",
+      "viewport": "host_panel",
+      "state": "empty",
+      "status": "pass",
+      "details": [],
+      "text_length": 129,
+      "state_label": "暂无待处理",
+      "source": "chrome-cdp-runtime-log-network"
+    },
+    {
       "name": "no-overflow",
       "viewport": "host_panel",
       "state": "error",
@@ -164,6 +194,16 @@
       "source": "chrome-cdp-rendered-panel"
     },
     {
+      "name": "console-clean",
+      "viewport": "host_panel",
+      "state": "error",
+      "status": "pass",
+      "details": [],
+      "text_length": 129,
+      "state_label": "状态读取失败",
+      "source": "chrome-cdp-runtime-log-network"
+    },
+    {
       "name": "no-overflow",
       "viewport": "host_panel",
       "state": "success",
@@ -204,6 +244,16 @@
       "source": "chrome-cdp-rendered-panel"
     },
     {
+      "name": "console-clean",
+      "viewport": "host_panel",
+      "state": "success",
+      "status": "pass",
+      "details": [],
+      "text_length": 129,
+      "state_label": "已落盘",
+      "source": "chrome-cdp-runtime-log-network"
+    },
+    {
       "name": "no-overflow",
       "viewport": "host_panel",
       "state": "focus",
@@ -242,6 +292,16 @@
       "text_length": 129,
       "state_label": "自动运行中",
       "source": "chrome-cdp-rendered-panel"
+    },
+    {
+      "name": "console-clean",
+      "viewport": "host_panel",
+      "state": "focus",
+      "status": "pass",
+      "details": [],
+      "text_length": 129,
+      "state_label": "自动运行中",
+      "source": "chrome-cdp-runtime-log-network"
     },
     {
       "name": "no-overflow",
@@ -284,6 +344,16 @@
       "source": "chrome-cdp-rendered-panel"
     },
     {
+      "name": "console-clean",
+      "viewport": "minimum_viewport",
+      "state": "default",
+      "status": "pass",
+      "details": [],
+      "text_length": 129,
+      "state_label": "自动运行中",
+      "source": "chrome-cdp-runtime-log-network"
+    },
+    {
       "name": "no-overflow",
       "viewport": "minimum_viewport",
       "state": "loading",
@@ -322,6 +392,16 @@
       "text_length": 129,
       "state_label": "正在判断下一步",
       "source": "chrome-cdp-rendered-panel"
+    },
+    {
+      "name": "console-clean",
+      "viewport": "minimum_viewport",
+      "state": "loading",
+      "status": "pass",
+      "details": [],
+      "text_length": 129,
+      "state_label": "正在判断下一步",
+      "source": "chrome-cdp-runtime-log-network"
     },
     {
       "name": "no-overflow",
@@ -364,6 +444,16 @@
       "source": "chrome-cdp-rendered-panel"
     },
     {
+      "name": "console-clean",
+      "viewport": "minimum_viewport",
+      "state": "empty",
+      "status": "pass",
+      "details": [],
+      "text_length": 129,
+      "state_label": "暂无待处理",
+      "source": "chrome-cdp-runtime-log-network"
+    },
+    {
       "name": "no-overflow",
       "viewport": "minimum_viewport",
       "state": "error",
@@ -404,6 +494,16 @@
       "source": "chrome-cdp-rendered-panel"
     },
     {
+      "name": "console-clean",
+      "viewport": "minimum_viewport",
+      "state": "error",
+      "status": "pass",
+      "details": [],
+      "text_length": 129,
+      "state_label": "状态读取失败",
+      "source": "chrome-cdp-runtime-log-network"
+    },
+    {
       "name": "no-overflow",
       "viewport": "minimum_viewport",
       "state": "success",
@@ -444,6 +544,16 @@
       "source": "chrome-cdp-rendered-panel"
     },
     {
+      "name": "console-clean",
+      "viewport": "minimum_viewport",
+      "state": "success",
+      "status": "pass",
+      "details": [],
+      "text_length": 129,
+      "state_label": "已落盘",
+      "source": "chrome-cdp-runtime-log-network"
+    },
+    {
       "name": "no-overflow",
       "viewport": "minimum_viewport",
       "state": "focus",
@@ -482,10 +592,21 @@
       "text_length": 129,
       "state_label": "自动运行中",
       "source": "chrome-cdp-rendered-panel"
+    },
+    {
+      "name": "console-clean",
+      "viewport": "minimum_viewport",
+      "state": "focus",
+      "status": "pass",
+      "details": [],
+      "text_length": 129,
+      "state_label": "自动运行中",
+      "source": "chrome-cdp-runtime-log-network"
     }
   ],
+  "browser_findings": [],
   "schema_version": "1",
-  "generated_at": "2026-11-27T22:05:18+0800",
+  "generated_at": "2026-12-02T00:14:25+0800",
   "source": "chrome-cdp",
   "contract_sha256": "9c4820b2f7334bf6033cd3c501f150a5cee7f510366e1e478698ab6913d7bbee",
   "screenshots": [
@@ -514,8 +635,8 @@
     "ok": true,
     "status": "pass",
     "reason": "真实浏览器证据完整",
-    "expected": 48,
-    "passed": 48,
+    "expected": 60,
+    "passed": 60,
     "missing": [],
     "failures": [],
     "panel_sha256": "2259ce2cc4487ab46c40a91ca11970ea130f4f9a75b5c442a5570a8ef2af6b02",

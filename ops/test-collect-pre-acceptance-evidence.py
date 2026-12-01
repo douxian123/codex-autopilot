@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""回归：逐项证据采集器只能绑定真实覆盖的证据类型。"""
+
+import json
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+OPS = Path(__file__).resolve().parent
+ROOT = OPS.parent
+sys.path.insert(0, str(OPS))
+
+import collect_pre_acceptance_evidence as collector  # noqa: E402
+
+
+def check(label, condition, detail=""):
+    if not condition:
+        raise AssertionError(f"{label}: {detail}")
+    print("  PASS", label)
+
+
+def main():
+    rows = collector.plan()
+    check("每条绑定都有字典标准", all(row["category"] for row in rows))
+    check("每条绑定的证据类型覆盖字典要求",
+          all(not row["missing_evidence"] for row in rows),
+          [row for row in rows if row["missing_evidence"]])
+
+    signed = {row["item_id"] for row in rows}
+    check("不代签小白走查", not any(item.startswith("UX-") for item in signed))
+    check("不代签 PRD 对齐", not any(item.startswith("PRD-") for item in signed))
+    check("不代签安全专项", not any(item.startswith("SEC-") for item in signed))
+    check("不代签发布专项", not any(item.startswith("DEP-") for item in signed))
+    check("不代签 AI 输出专项", not any(item.startswith("AIO-") for item in signed))
+    check("浏览器只绑定真实覆盖的少量 FE 项",
+          signed & {row["item_id"] for row in rows if row["category"] == "frontend"}
+          == {"FE-001", "FE-003", "FE-004", "FE-025", "FE-026"})
+
+    with tempfile.TemporaryDirectory(prefix="collect-pre-acceptance-") as tmp:
+        root = Path(tmp)
+        evidence_dir = root / "docs" / "experience"
+        evidence_dir.mkdir(parents=True)
+        panel_dir = root / "plugin" / "ui"
+        panel_dir.mkdir(parents=True)
+
+        source_panel = ROOT / "plugin" / "ui" / "panel.html"
+        if not source_panel.is_file():
+            source_panel = ROOT / "ui" / "panel.html"
+        shutil.copy2(source_panel, panel_dir / "panel.html")
+        shutil.copy2(ROOT / "docs" / "experience" / "experience-contract.json",
+                     evidence_dir / "experience-contract.json")
+        source_evidence = json.loads(
+            (ROOT / "docs" / "experience" / "experience-evidence.json").read_text(encoding="utf-8"))
+        shots = source_evidence.get("screenshots") or []
+        for shot in shots:
+            target = evidence_dir / str(shot["path"])
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / "docs" / "experience" / str(shot["path"]), target)
+
+        evidence_path = evidence_dir / "experience-evidence.json"
+        evidence_path.write_text(json.dumps(source_evidence, ensure_ascii=False),
+                                 encoding="utf-8")
+        valid = collector.validate_browser_evidence(root)
+        check("当前真实浏览器证据可验证", bool(valid.get("summary", {}).get("ok")))
+
+        broken = json.loads(json.dumps(source_evidence))
+        target = next(item for item in broken["checks"] if item.get("name") == "console-clean")
+        target["details"] = ["fake console error"]
+        evidence_path.write_text(json.dumps(broken, ensure_ascii=False), encoding="utf-8")
+        try:
+            collector.validate_browser_evidence(root)
+            raise AssertionError("console-clean 有错误时不能通过")
+        except RuntimeError as exc:
+            check("console-clean 发现错误时拒绝绑定 FE 项", "console-clean" in str(exc))
+
+    print("collect-pre-acceptance-evidence: PASS")
+
+
+if __name__ == "__main__":
+    main()
