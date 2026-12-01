@@ -984,9 +984,13 @@ def conflict_burden(branch):
     return len(files)
 
 
-def conflict_burden_map(rows=None):
+def conflict_burden_map(rows=None, *, persist=True):
     """{branch: 冲突文件数}，按 main 版本缓存。merge-tree 预演不便宜，一屏状态
-    不该每次都重算——只在 main 前进或出现新分支时重算一次，其余读缓存。"""
+    不该每次都重算——只在 main 前进或出现新分支时重算一次，其余读缓存。
+
+    `persist=False` 供 status 这类只读诊断使用：缓存未命中时只在本进程内计算，
+    不把被 Git 跟踪的缓存文件改脏。写缓存只由真正执行编排的命令触发。
+    """
     rows = rows if rows is not None else scan()
     cons = sorted(r["branch"] for r in rows if r["kind"] == "CONFLICT")
     key = git("rev-parse", MAIN)
@@ -998,12 +1002,13 @@ def conflict_burden_map(rows=None):
     except (OSError, ValueError):
         pass
     burden = {b: conflict_burden(b) for b in cons}
-    try:
-        cache.write_text(json.dumps(
-            {"main": key, "branches": cons, "burden": burden},
-            ensure_ascii=False, indent=1), encoding="utf-8")
-    except OSError:
-        pass
+    if persist:
+        try:
+            cache.write_text(json.dumps(
+                {"main": key, "branches": cons, "burden": burden},
+                ensure_ascii=False, indent=1), encoding="utf-8")
+        except OSError:
+            pass
     return burden
 
 
@@ -6412,7 +6417,7 @@ def cmd_status(args):
     print(f"冲突收拢族     {len(groups)} 个（可把冲突分支收成 convergence 任务）")
     conflicts = [r for r in rows if r["kind"] == "CONFLICT"]
     if conflicts:
-        bmap = conflict_burden_map(rows)
+        bmap = conflict_burden_map(rows, persist=False)
         burden = sorted((bmap.get(r["branch"], r["nfiles"]), r["branch"]) for r in conflicts)
         light = [b for n, b in burden if n <= 8]
         print(f"冲突可解度     {len(light)}/{len(conflicts)} 支只需解 <=8 个冲突文件"

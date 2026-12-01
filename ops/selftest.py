@@ -7130,6 +7130,63 @@ def test_resolve_candidate_caches_branch_sizes():
     print("selftest ok: resolve 候选先过体量闸门再量 diff，且分支规模走缓存不重算。")
 
 
+def test_status_conflict_cache_is_read_only():
+    """`kgctl status` 是只读诊断，缓存未命中也不能改写被 Git 跟踪的缓存文件。"""
+    import ast
+    import importlib.util
+    from pathlib import Path
+    from unittest import mock
+
+    ops = Path(__file__).resolve().parent
+    with tempfile.TemporaryDirectory(prefix="kgctl-status-readonly-") as tmp:
+        root = Path(tmp)
+        repo = root / "state"
+        (repo / "ops" / "tasks").mkdir(parents=True)
+        (repo / "ops" / "truth").mkdir(parents=True)
+        run(["git", "init", "-q", "-b", "main", str(repo)])
+        git(repo, "config", "user.email", "selftest@example.invalid")
+        git(repo, "config", "user.name", "Autopilot Selftest")
+        (repo / "conflict.txt").write_text("base\n", encoding="utf-8")
+        git(repo, "add", "conflict.txt")
+        git(repo, "commit", "-q", "-m", "init")
+        git(repo, "checkout", "-q", "-b", "codex/conflict")
+        (repo / "conflict.txt").write_text("branch\n", encoding="utf-8")
+        git(repo, "commit", "-qam", "branch")
+        git(repo, "checkout", "-q", "main")
+        (repo / "conflict.txt").write_text("main\n", encoding="utf-8")
+        git(repo, "commit", "-qam", "main")
+
+        with mock.patch.dict(os.environ, {"KG_REPO": str(repo),
+                                          "KG_TRUNK": str(root / "trunk")}):
+            spec = importlib.util.spec_from_file_location(
+                "kgctl_status_readonly_selftest", ops / "kgctl.py")
+            kgctl = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(kgctl)
+            cache = kgctl.OPS / "conflict_burden.json"
+            cache.write_text("{}\n", encoding="utf-8")
+            before = cache.read_bytes()
+            rows = [{"branch": "codex/conflict", "kind": "CONFLICT"}]
+            burden = kgctl.conflict_burden_map(rows, persist=False)
+            assert burden == {"codex/conflict": 1}, burden
+            assert cache.read_bytes() == before, "只读查询仍改写了冲突缓存"
+
+            source = (ops / "kgctl.py").read_text(encoding="utf-8")
+            status_fn = next(node for node in ast.parse(source).body
+                             if isinstance(node, ast.FunctionDef)
+                             and node.name == "cmd_status")
+            calls = [node for node in ast.walk(status_fn)
+                     if isinstance(node, ast.Call)
+                     and isinstance(node.func, ast.Name)
+                     and node.func.id == "conflict_burden_map"]
+            assert calls and all(
+                any(kw.arg == "persist" and isinstance(kw.value, ast.Constant)
+                    and kw.value.value is False for kw in call.keywords)
+                for call in calls
+            ), "cmd_status 没有以只读模式调用冲突缓存"
+
+    print("selftest ok: status 冲突缓存查询不再把只读诊断变成工作树改动。")
+
+
 def test_zero_file_branches_do_not_occupy_land_queue():
     """0 文件空壳必须避开 land 队列，并在 supersede --fast 中直接归档。"""
     import contextlib
@@ -9208,6 +9265,7 @@ if __name__ == "__main__":
     test_resolve_candidate_scan_skips_marker_grep()
     test_scan_batches_branch_metadata()
     test_resolve_candidate_caches_branch_sizes()
+    test_status_conflict_cache_is_read_only()
     test_resolve_orphan_container_is_adopted_not_blocked_forever()
     test_resolve_land_reports_exit_code_without_killing_caller()
     test_resolve_prepare_raises_controlled_error_not_sysexit()
