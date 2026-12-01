@@ -678,12 +678,32 @@ def main(argv):
             # 这里只校验控制层允许的开启语义；lifecycle=draining 或用户暂停时用
             # 面板统一的「已暂停」，没有暂停且没有 exec/doing 时必须诚实显示待命。
             lifecycle = str(payload.get("lifecycle") or "")
-            if lifecycle == "draining" or payload.get("paused"):
-                expected_status = "待命"
+            if payload.get("enabled") is False:
+                state_base = "已关闭"
+            elif payload.get("paused"):
+                state_base = "已暂停"
+            elif payload.get("error"):
+                state_base = "异常"
             elif payload.get("exec_now") or payload.get("doing_items"):
-                expected_status = "运行中"
+                state_base = "运行中"
             else:
-                expected_status = "待命"
+                state_base = "待命"
+            state_label = str(payload.get("state_label") or "读取中")
+            idle_state = state_base == "待命" or "待命" in state_label
+            expected_status = ("待命" if idle_state else
+                               (state_base if state_base == state_label
+                                else state_base + " · " + state_label))
+            blocked = payload.get("blocked") or {}
+            status_has_block = bool(
+                (blocked.get("failures") or []) or (blocked.get("resolve") or [])
+                or (blocked.get("exec") or []))
+            if payload.get("error"):
+                expected_status = "异常 · " + str(payload.get("error"))
+            elif human_acc:
+                expected_status = "运行中 · 等你验收"
+            elif status_has_block:
+                expected_status = ("运行中" if payload.get("exec_now") or payload.get("doing_items")
+                                   else "待命") + " · 有卡点要处理"
             fails += has("一眼三问：状态", out["focusStatus"], expected_status)
         else:
             fails += has("一眼三问：状态", out["focusStatus"], "已关闭")
