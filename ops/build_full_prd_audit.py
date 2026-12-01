@@ -126,6 +126,9 @@ def build() -> str:
         state = item["state"]
         pre_states[state] = pre_states.get(state, 0) + 1
     not_selected = len(acceptance_dictionary.ITEMS) - len(pre["items"])
+    evidence_path = ROOT / "ops" / "truth" / "pre_acceptance.jsonl"
+    evidence_rows = _row_counts(evidence_path)
+    evidence_state = "存在" if evidence_path.exists() else "不存在"
 
     lines: list[str] = []
     lines.append("# 全量 PRD 逐项实现闭环审计")
@@ -142,8 +145,9 @@ def build() -> str:
                  "工程级 10 条与 PM 质量 9 条在文本上勾选，但其中「通知用户前逐项预验收 pass」"
                  f"被当前 `pre_acceptance={pre['status']}` 反证。")
     lines.append(f"- 预验收字典共 {len(acceptance_dictionary.ITEMS)} 条；当前纳入范围 "
-                 f"{len(pre['items'])} 条，逐项证据文件 `ops/truth/pre_acceptance.jsonl` 不存在，"
-                 f"状态为 {pre['status']}：纳入项全部 unknown，另有 {not_selected} 条专项未纳入当前范围，不能算通过。")
+                 f"{len(pre['items'])} 条，逐项证据文件 `ops/truth/pre_acceptance.jsonl` {evidence_state}"
+                 f"（{evidence_rows} 行），状态为 {pre['status']}：通过 {pre.get('passed', 0)} 条、"
+                 f"unknown {pre.get('unknown', 0)} 条，另有 {not_selected} 条专项未纳入当前范围，不能算通过。")
     lines.append(f"- 验收台账按同 id 收敛：原始 {_row_counts(acc_path)} 行、唯一 id "
                  f"{len(acc_latest)} 条；状态计数 {json.dumps(status_counts, ensure_ascii=False)}。"
                  f"人工待签 {len(human_open)} 条，机器 open {len(machine_open)} 条。")

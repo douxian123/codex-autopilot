@@ -178,6 +178,21 @@ with tempfile.TemporaryDirectory() as tmp:
         panel=real_panel,
         contract=ROOT / "docs" / "experience" / "experience-contract.json")
     real_contract = module.load(ROOT / "docs" / "experience" / "experience-contract.json")
+    # write_evidence returns the evidence payload; the variable name is legacy.
+    real_evidence = real_evidence_path
+    for surface in real_contract["surfaces"]:
+        viewport = module.SURFACE_TO_VIEWPORT[surface]
+        for state in real_contract["states"]:
+            name = state["name"]
+            matched = [item for item in real_evidence.get("checks") or []
+                       if item.get("name") == "console-clean"
+                       and item.get("viewport") == viewport
+                       and item.get("state") == name]
+            check(bool(matched)
+                  and all(item.get("status") == "pass" and not item.get("details")
+                          for item in matched),
+                  "real runner must record clean console/pageerror/network state for %s/%s"
+                  % (viewport, name))
     real_reasons = module.evaluate_machine_evidence(
         real_contract, real_evidence_path, ROOT, real_evidence_dir)
     check(not real_reasons, "real runner evidence must satisfy evaluator: %s" % real_reasons)

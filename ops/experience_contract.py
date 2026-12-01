@@ -28,6 +28,7 @@ ALLOWED_SCOPE = {
 }
 SUPPORTED_MACHINE_CHECKS = {
     "no-overflow", "no-clipping", "accessible-names", "focus-visible",
+    "console-clean",
 }
 SUPPORTED_SURFACES = {"host_panel", "minimum_viewport"}
 SURFACE_TO_VIEWPORT = {
