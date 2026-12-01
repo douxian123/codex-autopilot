@@ -4,7 +4,7 @@
 - 执行分支：`codex/resolve-conflict-burden-refresh-20261201`
 - 工作树：`/Users/danta/.newmax/workspace/codex-autopilot-panel-shot-timeout-20261201-trunk-resolve-conflict-burden-refresh-20261201`
 - 基于：`4d254fd4450d`（origin/main）
-- 状态：`needs_agent`
+- 状态：`landed`
 
 ## 要解的冲突文件（保留的 marker）
 - `ops/tasks/conflict_burden.json`
