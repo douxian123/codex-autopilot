@@ -41,11 +41,50 @@ def main() -> int:
     check("预验收反证按真实台账动态表述",
           "逐项证据" in report and "行、通过" in report
           and "无逐项证据，不能按勾选认定闭环" not in report)
+    check("复核命令显式使用 113 条全量范围",
+          "python3 ops/pre_acceptance.py show --full" in report
+          and "python3 ops/pre_acceptance.py show\n" not in report)
     check("预验收 113 条全部列出",
           all(f"{prefix}-{n:03d}" in report
               for prefix, n in (("ENG", 15), ("FE", 34), ("UX", 15),
                                 ("PRD", 14), ("EVD", 14), ("SEC", 7),
                                 ("DEP", 7), ("AIO", 7))))
+    check("逐项报告包含预期、方法、现有证据、缺失证据和责任类型",
+          "| 编号 | 预期 | 验收方法 | 当前实现/证据 | 必需证据 | "
+          "缺失证据 | 当前状态 | 责任类型 |" in report
+          and "按责任类型汇总" in report)
+    action_header = ("| 编号 | 预期 | 验收方法 | 当前实现/证据 | 必需证据 | "
+                     "缺失证据 | 当前状态 | 责任类型 |")
+    item_rows = {
+        row.split("|")[1].strip(): row
+        for row in report.splitlines()
+        if row.startswith("| ") and "-" in row
+        and row.split("|")[1].strip().startswith(("ENG-", "FE-", "UX-", "PRD-",
+                                                   "EVD-", "SEC-", "DEP-", "AIO-"))
+    }
+    check("113 条都有可解析的逐项行动行",
+          len(item_rows) == 113)
+    disk_report = path.read_text(encoding="utf-8")
+    disk_item_rows = {
+        row.split("|")[1].strip(): row
+        for row in disk_report.splitlines()
+        if row.startswith("| ") and "-" in row
+        and row.split("|")[1].strip().startswith(("ENG-", "FE-", "UX-", "PRD-",
+                                                   "EVD-", "SEC-", "DEP-", "AIO-"))
+    }
+    check("落盘报告与逐项行动生成口径一致",
+          action_header in disk_report and len(disk_item_rows) == 113)
+    check("unknown 项写明缺失证据而不是只写未知",
+          "当前版本无逐项证据" in item_rows["ENG-001"]
+          and "command, result, version" in item_rows["ENG-001"]
+          and "机器门禁" in item_rows["ENG-001"])
+    check("真人判断项不会被归为机器代签",
+          "真人走查" in item_rows["UX-001"]
+          and "产品负责人对齐" in item_rows["PRD-001"])
+    check("专项责任边界逐项可见",
+          "安全专项" in item_rows["SEC-001"]
+          and "发布专项 / 发布授权" in item_rows["DEP-001"]
+          and "AI 专项" in item_rows["AIO-001"])
 
     acc_path = ROOT / "ops" / "truth" / "acceptance.jsonl"
     rows = [json.loads(line) for line in acc_path.read_text(encoding="utf-8").splitlines() if line.strip()]
