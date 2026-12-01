@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ops"))
 
 import acceptance_dictionary  # noqa: E402
+import acceptance_evidence  # noqa: E402
 import pre_acceptance  # noqa: E402
 
 
@@ -108,7 +109,13 @@ def build() -> str:
     ledger_path = ROOT / "ops" / "truth" / "ledger.jsonl"
     acc_latest = _latest_by_id(acc_path)
     ledger_latest = _latest_by_id(ledger_path)
-    pre = pre_acceptance.evaluate(ROOT)
+    evidence_version = acceptance_evidence.expected_version(ROOT)
+    full_scope = {
+        "status": "selected_checks",
+        "selected_checks": sorted(pre_acceptance._CHECK_IDS),
+        "expected_version": evidence_version,
+    }
+    pre = pre_acceptance.evaluate(ROOT, full_scope)
     pre_by_id = {item["id"]: item for item in pre["items"]}
 
     pending = {"todo", "wip", "blocked"}
@@ -147,9 +154,10 @@ def build() -> str:
                  "工程级 10 条与 PM 质量 9 条在文本上勾选，但其中「通知用户前逐项预验收 pass」"
                  f"被当前 `pre_acceptance={pre['status']}` 反证。")
     lines.append(f"- 预验收字典共 {len(acceptance_dictionary.ITEMS)} 条；当前纳入范围 "
-                 f"{len(pre['items'])} 条，逐项证据文件 `ops/truth/pre_acceptance.jsonl` {evidence_state}"
+                 f"{len(pre['items'])} 条（未纳入 {not_selected} 条），证据版本锚点 "
+                 f"`{evidence_version or '空'}`，逐项证据文件 `ops/truth/pre_acceptance.jsonl` {evidence_state}"
                  f"（{evidence_rows} 行），状态为 {pre['status']}：通过 {pre.get('passed', 0)} 条、"
-                 f"unknown {pre.get('unknown', 0)} 条，另有 {not_selected} 条专项未纳入当前范围，不能算通过。")
+                 f"unknown {pre.get('unknown', 0)} 条。未纳入项不能算通过。")
     lines.append(f"- 验收台账按同 id 收敛：原始 {_row_counts(acc_path)} 行、唯一 id "
                  f"{len(acc_latest)} 条；状态计数 {json.dumps(status_counts, ensure_ascii=False)}。"
                  f"人工待签 {len(human_open)} 条，机器 open {len(machine_open)} 条。")
@@ -189,10 +197,11 @@ def build() -> str:
     lines.append("")
     lines.append("## 三、预验收字典 113 条逐项判定")
     lines.append("")
-    lines.append(f"当前 `pre_acceptance.evaluate()`：status=`{pre['status']}`，"
+    lines.append(f"当前 `pre_acceptance.evaluate()`（全量 113 条，expected_version="
+                 f"`{evidence_version or '空'}`）：status=`{pre['status']}`，"
                  f"label=`{pre['label']}`，纳入 {pre['total']} 条，"
                  f"selected categories={', '.join(c['id'] for c in pre['categories'])}。"
-                 "安全、发布、AI 输出三类专项未纳入当前范围；未纳入不等于通过。")
+                 "专项类别已纳入同一版本判定；未取得对应证据的项仍按 unknown 处理。")
     lines.append("")
     lines.append("逐项统计：" + json.dumps({
         "total_dictionary": len(acceptance_dictionary.ITEMS),
@@ -259,7 +268,7 @@ def build() -> str:
     lines.append("")
     lines.append("## 六、还差什么工作")
     lines.append("")
-    lines.append("1. 给 92 条当前适用预验收项补真实逐项证据，并按 `acceptance_dictionary.py` 要求的证据类型绑定当前版本；"
+    lines.append(f"1. 给 {len(acceptance_dictionary.ITEMS)} 条预验收项补真实逐项证据，并按 `acceptance_dictionary.py` 要求的证据类型绑定当前版本；"
                  "安全、发布、AI 输出专项要么显式纳入并给证据，要么按标准写明不适用的理由和版本证据。")
     lines.append("2. 让用户签收人工待签项：菜单栏 Companion、面板首屏、跨应用入口、真实需求端到端、"
                  "提醒与决策入口、面板注意力/信息密度/完成感、现场短选区断流。")
