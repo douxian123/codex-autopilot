@@ -3,6 +3,9 @@
 """预验收闸回归：缺任何产品级证据都不能打扰用户。"""
 
 from pathlib import Path
+import json
+import subprocess
+import sys
 import tempfile
 
 import pre_acceptance
@@ -47,6 +50,19 @@ def main():
         check("动态范围只评估选中的类别并补证据门禁", scoped_ready["total"] == 29)
         check("未映射风险即使基础项通过也阻断", scoped_ready["status"] == "blocked")
         check("未映射风险不通知用户", scoped_ready["notify_user"] is False)
+
+        full = pre_acceptance.evaluate(root, pre_acceptance.full_scope())
+        check("显式全量范围覆盖 113 条",
+              full["total"] == len(pre_acceptance.acceptance_dictionary.ITEMS))
+        cli = subprocess.run(
+            [sys.executable, str(Path(pre_acceptance.__file__).resolve()),
+             "--repo", str(root), "show", "--full"],
+            capture_output=True, text=True, check=False)
+        shown = json.loads(cli.stdout)
+        check("全量 CLI 不退化为旧五类 92 条",
+              cli.returncode == 1 and shown["total"] == 113
+              and shown["scope"]["selected_checks"] == sorted(pre_acceptance._CHECK_IDS))
+        check("全量 CLI 证据不足时不通知用户", shown["notify_user"] is False)
 
     print("pre-acceptance: PASS")
 
