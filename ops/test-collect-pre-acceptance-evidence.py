@@ -13,6 +13,7 @@ ROOT = OPS.parent
 sys.path.insert(0, str(OPS))
 
 import collect_pre_acceptance_evidence as collector  # noqa: E402
+import pre_acceptance  # noqa: E402
 
 
 def check(label, condition, detail=""):
@@ -38,8 +39,26 @@ def main():
           signed & {row["item_id"] for row in rows if row["category"] == "frontend"}
           == {"FE-001", "FE-003", "FE-004", "FE-025", "FE-026"})
 
+    current_version = collector._expected_version(ROOT)
+    check("采集器能读取当前 HEAD", bool(current_version) and len(current_version) >= 7,
+          current_version)
+    scope = collector._acceptance_scope("current-commit")
+    check("采集 scope 绑定当前验收版本",
+          scope.get("expected_version") == "current-commit"
+          and set(scope.get("selected_checks") or []) == set(pre_acceptance._CHECK_IDS),
+          scope)
+
     with tempfile.TemporaryDirectory(prefix="collect-pre-acceptance-") as tmp:
         root = Path(tmp)
+        spec = pre_acceptance.acceptance_dictionary.BY_ID["ENG-004"]
+        pre_acceptance.record(root, "engineering", "pass",
+                              list(spec["evidence_required"]),
+                              item_id=spec["id"], version="old-commit",
+                              summary="旧版本总闸证据")
+        stale = pre_acceptance.evaluate(root, scope)
+        stale_item = next(item for item in stale["items"] if item["id"] == spec["id"])
+        check("旧版本证据在采集 scope 下不算通过", stale_item["state"] == "unknown",
+              stale_item)
         evidence_dir = root / "docs" / "experience"
         evidence_dir.mkdir(parents=True)
         panel_dir = root / "plugin" / "ui"
