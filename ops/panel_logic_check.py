@@ -675,9 +675,10 @@ def main(argv):
         fails += has("首屏显示总状态文案", out["stateLabel"], payload.get("state_label"))
         if payload.get("enabled"):
             # 有待人工验收项时，首屏状态会叠加「等你验收」（见下方 review 分支），
-            # 这里只校验控制层允许的开启语义；用户暂停时用面板统一的「已暂停」，
-            # 没有暂停且没有 exec/doing 时必须诚实显示待命。
-            if payload.get("paused"):
+            # 这里只校验控制层允许的开启语义；lifecycle=draining 或用户暂停时用
+            # 面板统一的「已暂停」，没有暂停且没有 exec/doing 时必须诚实显示待命。
+            lifecycle = str(payload.get("lifecycle") or "")
+            if lifecycle == "draining" or payload.get("paused"):
                 expected_status = "已暂停"
             elif payload.get("exec_now") or payload.get("doing_items"):
                 expected_status = "运行中"
