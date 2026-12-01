@@ -102,6 +102,19 @@ def _status_label(state: str) -> str:
     }.get(state, state)
 
 
+def _responsibility_label(category: str) -> str:
+    return {
+        "engineering": "机器门禁",
+        "frontend": "机器门禁（真实浏览器）",
+        "comprehension": "真人走查",
+        "alignment": "产品负责人对齐",
+        "evidence": "机器门禁（证据审计）",
+        "security": "安全专项",
+        "deployment": "发布专项 / 发布授权",
+        "ai_output": "AI 专项",
+    }.get(category, "未分类")
+
+
 def build() -> str:
     contract = _contract_checks()
     plan = json.loads((ROOT / "docs" / "closure_plan.json").read_text(encoding="utf-8"))
@@ -110,11 +123,7 @@ def build() -> str:
     acc_latest = _latest_by_id(acc_path)
     ledger_latest = _latest_by_id(ledger_path)
     evidence_version = acceptance_evidence.expected_version(ROOT)
-    full_scope = {
-        "status": "selected_checks",
-        "selected_checks": sorted(pre_acceptance._CHECK_IDS),
-        "expected_version": evidence_version,
-    }
+    full_scope = {**pre_acceptance.full_scope(), "expected_version": evidence_version}
     pre = pre_acceptance.evaluate(ROOT, full_scope)
     pre_by_id = {item["id"]: item for item in pre["items"]}
 
@@ -210,16 +219,55 @@ def build() -> str:
         "selected_states": pre_states,
     }, ensure_ascii=False))
     lines.append("")
+    responsibility_counts: dict[str, dict[str, int]] = {}
+    for item in pre["items"]:
+        label = _responsibility_label(item["category"])
+        counts = responsibility_counts.setdefault(label, {
+            "total": 0, "pass": 0, "unknown": 0, "fail": 0, "not_applicable": 0,
+        })
+        counts["total"] += 1
+        state = item["state"]
+        if state in ("pass", "unknown", "not_applicable"):
+            counts[state] += 1
+        elif state in ("fail", "blocked"):
+            counts["fail"] += 1
+    lines.append("按责任类型汇总：")
+    lines.append("")
+    lines.append("| 责任类型 | 总数 | 通过 | 未知 | 失败 | 不适用 |")
+    lines.append("| --- | ---: | ---: | ---: | ---: | ---: |")
+    for label, counts in responsibility_counts.items():
+        lines.append(f"| {_md_cell(label)} | {counts['total']} | {counts['pass']} | "
+                     f"{counts['unknown']} | {counts['fail']} | {counts['not_applicable']} |")
+    lines.append("")
     for category in acceptance_dictionary.CATEGORIES:
         lines.append(f"### {category}")
         lines.append("")
-        lines.append("| 编号 | 预期 | 当前判定 |")
-        lines.append("| --- | --- | --- |")
+        lines.append("| 编号 | 预期 | 验收方法 | 当前实现/证据 | 必需证据 | "
+                     "缺失证据 | 当前状态 | 责任类型 |")
+        lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
         for spec in acceptance_dictionary.ITEMS:
             if spec["category"] != category:
                 continue
-            state = pre_by_id.get(spec["id"], {}).get("state", "not_selected")
-            lines.append(f"| {spec['id']} | {_md_cell(spec['title'])} | {_md_cell(_status_label(state))} |")
+            item = pre_by_id.get(spec["id"])
+            if item is None:
+                state = "not_selected"
+                evidence = []
+                missing = list(spec["evidence_required"])
+                reason = "未纳入当前验收范围"
+            else:
+                state = item["state"]
+                evidence = item.get("evidence") or []
+                missing = item.get("missing_evidence") or []
+                reason = str(item.get("reason") or "").strip()
+            current = (reason + "；" if reason else "") + (
+                "已取得：" + ", ".join(evidence) if evidence else "当前版本无逐项证据")
+            lines.append(
+                f"| {spec['id']} | {_md_cell(spec['title'])} | "
+                f"{_md_cell(spec['method'])} | {_md_cell(current)} | "
+                f"{_md_cell(', '.join(spec['evidence_required']))} | "
+                f"{_md_cell(', '.join(missing) if missing else '无')} | "
+                f"{_md_cell(_status_label(state))} | "
+                f"{_md_cell(_responsibility_label(spec['category']))} |")
         lines.append("")
     lines.append("## 四、当前台账开放项")
     lines.append("")
@@ -282,7 +330,7 @@ def build() -> str:
     lines.append("")
     lines.append("```bash")
     lines.append("python3 ops/build_full_prd_audit.py")
-    lines.append("python3 ops/pre_acceptance.py show")
+    lines.append("python3 ops/pre_acceptance.py show --full")
     lines.append("python3 /Users/danta/plugins/codex-autopilot/releases/0.6.0-preview.152/ops/product_eval.py")
     lines.append("```")
     lines.append("")

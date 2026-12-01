@@ -79,6 +79,11 @@ _CHECK_IDS = {item["id"] for item in CHECKS}
 _DEFAULT_SCOPE = ("engineering", "frontend", "comprehension", "alignment", "evidence")
 
 
+def full_scope() -> dict[str, Any]:
+    """返回全量审计范围；供需要逐项核对全部 113 条的调用方显式使用。"""
+    return {"status": "full", "selected_checks": sorted(_CHECK_IDS)}
+
+
 def _now() -> str:
     return time.strftime("%Y-%m-%d %H:%M:%S")
 
@@ -304,6 +309,8 @@ def main() -> int:
     parser.add_argument("--item-id", default="")
     parser.add_argument("--version", default="")
     parser.add_argument("--reason", default="")
+    parser.add_argument("--full", action="store_true",
+                        help="审计全部八类必检项，不回退到旧项目五类默认范围")
     args = parser.parse_args()
     root = Path(args.repo).expanduser().resolve()
     if args.command == "record":
@@ -311,8 +318,9 @@ def main() -> int:
             parser.error("record 需要 check_id status evidence_types")
         record(root, args.check_id, args.status, args.evidence_types,
                item_id=args.item_id, version=args.version, reason=args.reason)
-    print(json.dumps(evaluate(root), ensure_ascii=False, indent=2))
-    return 0 if evaluate(root)["status"] == "ready" else 1
+    result = evaluate(root, full_scope() if args.full else None)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result["status"] == "ready" else 1
 
 
 if __name__ == "__main__":
