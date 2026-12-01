@@ -263,7 +263,29 @@
    "updated": "2026-11-25 22:32:48",
    "status": "abandoned",
    "reason": "磁盘准入、压力回收预算与相关回归均已由 main 的 central_daemon.py/selftest.py 覆盖；源分支还带旧版本目录与大规模过时树，整支合并会回退 main。源分支保留不动。"
+  },
+  {
+   "slug": "conflict-burden-refresh-20261201",
+   "branch": "codex/conflict-burden-refresh-20261201",
+   "resolve_branch": "codex/resolve-conflict-burden-refresh-20261201",
+   "worktree": "/Users/danta/.newmax/workspace/codex-autopilot-panel-shot-timeout-20261201-trunk-resolve-conflict-burden-refresh-20261201",
+   "base_main": "4d254fd4450d1fd4a35d9ca207cb327bdc03f56c",
+   "source_head": "4f6137f29c9299d592feede3675d66ef46867f6a",
+   "source_commits": [
+    "f20ab654338d62b42e5b7e967249a68e2e285576",
+    "4f6137f29c9299d592feede3675d66ef46867f6a"
+   ],
+   "created": "2026-12-01 13:43:24",
+   "updated": "2026-12-01 13:43:24",
+   "conflict_files": [
+    "ops/tasks/conflict_burden.json"
+   ],
+   "unresolved_files": [
+    "ops/tasks/conflict_burden.json"
+   ],
+   "auto_resolved_jsonl": [],
+   "status": "needs_agent"
   }
  ],
- "updated": "2026-11-25 22:32:48"
+ "updated": "2026-12-01 13:43:24"
 }
