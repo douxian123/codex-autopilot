@@ -493,9 +493,9 @@ def branch_index():
     return out
 
 
-def counts(branch):
-    return (int(git("rev-list", "--count", f"{MAIN}..{branch}") or 0),
-            int(git("rev-list", "--count", f"{branch}..{MAIN}") or 0))
+def counts(branch, base=MAIN):
+    return (int(git("rev-list", "--count", f"{base}..{branch}") or 0),
+            int(git("rev-list", "--count", f"{branch}..{base}") or 0))
 
 
 def repo_of(branch):
@@ -507,7 +507,7 @@ def changed_files(branch):
     return [f for f in git("diff", "--name-only", base, branch).split("\n") if f]
 
 
-def conflict_files(branch):
+def conflict_files(branch, base=MAIN):
     """git merge-tree 模拟：返回冲突文件列表（空 = 能干净合）。
 
     踩坑记录（别退回去）：
@@ -518,7 +518,7 @@ def conflict_files(branch):
       * 解析不出任何路径时**不能**返回占位符当真值 —— 那会让"有冲突"的诊断变成假信号
         （实测：53 个分支全被标成抢同一个不存在的文件）。返回空并让调用方按 rc 判断。
     """
-    p = proc_run(["git", "-C", str(REPO), "merge-tree", "--write-tree", MAIN, branch],
+    p = proc_run(["git", "-C", str(REPO), "merge-tree", "--write-tree", base, branch],
                        capture_output=True, text=True)
     if p.returncode == 0:
         return []
@@ -3610,7 +3610,8 @@ def _trunk_worktree():
     return wt
 
 
-def _fetch_origin_main(attempts: int = 5, delay: float = 3.0) -> bool:
+def _fetch_origin_main(attempts: int = 5, delay: float = 3.0,
+                       timeout: int = 120) -> bool:
     """fetch origin/main，带重试。
 
     原来的 _align_main() 只 fetch 一次：git 代理（http.https://github.com.proxy）
@@ -3626,7 +3627,7 @@ def _fetch_origin_main(attempts: int = 5, delay: float = 3.0) -> bool:
         # TimeoutExpired 掀翻，supersede 直接 traceback 退出，连归档都被带崩。
         try:
             fetched = proc_run(["git", "-C", str(REPO), "fetch", "origin", MAIN],
-                               capture_output=True, text=True, timeout=120)
+                               capture_output=True, text=True, timeout=timeout)
         except (OSError, subprocess.TimeoutExpired) as exc:
             last = f"fetch origin/{MAIN} 超时/无法启动：{exc}"
             if attempt < attempts - 1:
@@ -3650,6 +3651,29 @@ def _fetch_origin_main(attempts: int = 5, delay: float = 3.0) -> bool:
     raise RuntimeError(f"fetch origin/{MAIN} 失败（重试 {attempts} 次后仍失败）: {last}")
 
 
+def _land_precheck_base() -> tuple:
+    """返回 (git 基准, 展示标签)：优先 origin/main，取不到才退回本地 main。
+
+    2026-11-29 现场：本地 main 停在旧提交，origin/main 已前进；旧预检用本地 main
+    做 merge-tree，把对远端干净的分支误判成冲突，还没走到 `_align_main()` 就拒绝
+    land。这里只做一次有界 fetch，绝不改本地引用，所以 `--dry` 仍然只读。fetch
+    失败但有缓存的 origin/main 时继续用它并显式标注「缓存」，比退回滞后本地 main
+    更少假冲突；真正的落盘阶段仍会由 `_align_main()` 重新 fetch。
+    """
+    remote_ref = f"origin/{MAIN}"
+    cached = git("rev-parse", "--verify", f"{remote_ref}^{{commit}}")
+    try:
+        fresh = _fetch_origin_main(attempts=1, delay=0, timeout=15)
+    except RuntimeError as exc:
+        if cached:
+            print(f"  ! 无法刷新 {remote_ref}（{exc}）；land 预检改用已缓存的 {remote_ref}")
+            return remote_ref, f"{remote_ref}（缓存）"
+        raise RuntimeError(f"land 预检无法确认 {remote_ref}：{exc}") from exc
+    if not git("rev-parse", "--verify", f"{remote_ref}^{{commit}}"):
+        return MAIN, MAIN
+    return remote_ref, remote_ref if fresh else f"{remote_ref}（缓存）"
+
+
 def _is_network_unreachable(text: str) -> bool:
     """只识别传输层不可达；认证/non-fast-forward/hook 拒绝绝不能降成本地落盘。"""
     lowered = (text or "").lower()
@@ -3660,6 +3684,8 @@ def _is_network_unreachable(text: str) -> bool:
         "connection refused",
         "connection timed out",
         "operation timed out",
+        "http2 framing layer",
+        "empty reply from server",
         "network is unreachable",
         "could not resolve host",
         "temporary failure in name resolution",
@@ -6170,13 +6196,18 @@ def cmd_land(args):
     if not branch.startswith(BRANCH_PREFIX):
         sys.exit(f"只允许 land {BRANCH_PREFIX}* 分支")
 
-    ahead, behind = counts(branch)
+    # 2026-11-29 现场：本地 main 引用滞后于 origin/main，旧预检拿本地 main 做
+    # merge-tree，把一条对远端干净、只是与本地旧引用冲突的分支误判成 C 组冲突，
+    # 还没走到 _align_main() 就拒绝 land。真实落盘目标是 origin/main，预检基准
+    # 必须一致；没有远端引用时才退回本地 main。
+    precheck_base, precheck_label = _land_precheck_base()
+    ahead, behind = counts(branch, precheck_base)
     if ahead == 0:
-        print(f"{branch} 已完全合并，无需 land（可 kgctl reap --go）")
+        print(f"{branch} 相对 {precheck_label} 已完全合并，无需 land（可 kgctl reap --go）")
         return
-    conf = conflict_files(branch)
+    conf = conflict_files(branch, precheck_base)
     if conf:
-        print(f"× {branch} 与 {MAIN} 有 {len(conf)} 个冲突文件，拒绝自动 land：")
+        print(f"× {branch} 与 {precheck_label} 有 {len(conf)} 个冲突文件，拒绝自动 land：")
         for f in conf[:10]:
             print(f"    {f}")
         print("  这是需要归属裁决的信号（kgctl matrix 的 C 组）。")
@@ -6203,7 +6234,7 @@ def cmd_land(args):
             f"或明确授权处理远端拓扑；自动挡不会切分支、reset、stash 或改 "
             f"receive.denyCurrentBranch。")
 
-    print(f"→ {branch}: {ahead} 提交、落后 {behind}、无冲突")
+    print(f"→ {branch}: 相对 {precheck_label} {ahead} 提交、落后 {behind}、无冲突")
     print("  步骤：主干工作树 merge → 验证门禁 → 写进展/验收台账 → push origin/main → 同步 main")
     if dry:
         print("  （--dry：到此为止）")
