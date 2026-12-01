@@ -12,6 +12,7 @@ OPS = Path(__file__).resolve().parent
 ROOT = OPS.parent
 sys.path.insert(0, str(OPS))
 
+import acceptance_evidence  # noqa: E402
 import collect_pre_acceptance_evidence as collector  # noqa: E402
 import pre_acceptance  # noqa: E402
 
@@ -40,7 +41,9 @@ def main():
           == {"FE-001", "FE-003", "FE-004", "FE-025", "FE-026"})
 
     current_version = collector._expected_version(ROOT)
-    check("采集器能读取当前 HEAD", bool(current_version) and len(current_version) >= 7,
+    check("采集器读取交付版本锚点",
+          current_version == acceptance_evidence.expected_version(ROOT)
+          and bool(current_version) and len(current_version) >= 7,
           current_version)
     scope = collector._acceptance_scope("current-commit")
     check("采集 scope 绑定当前验收版本",
@@ -93,6 +96,29 @@ def main():
             raise AssertionError("console-clean 有错误时不能通过")
         except RuntimeError as exc:
             check("console-clean 发现错误时拒绝绑定 FE 项", "console-clean" in str(exc))
+
+    with tempfile.TemporaryDirectory(prefix="collect-version-") as tmp:
+        root = Path(tmp)
+        scope = collector._acceptance_scope("anchor-commit")
+        original_run = collector._run
+        original_validate = collector.validate_browser_evidence
+        collector._run = lambda _root, _command: (0, "", "")
+        collector.validate_browser_evidence = lambda _root: {
+            "summary": {"passed": 1, "expected": 1},
+            "screenshots": [],
+        }
+        try:
+            result = collector._collect_with_scope(root, scope, [], None)
+        finally:
+            collector._run = original_run
+            collector.validate_browser_evidence = original_validate
+        check("采集 scope 执行成功", bool(result.get("ok")), result)
+        rows = [json.loads(line) for line in
+                (root / "ops" / "truth" / "pre_acceptance.jsonl").read_text(encoding="utf-8").splitlines()
+                if line.strip()]
+        check("每条采集证据使用同一版本锚点",
+              bool(rows) and all(row.get("version") == "anchor-commit" for row in rows),
+              [row.get("version") for row in rows])
 
     print("collect-pre-acceptance-evidence: PASS")
 
