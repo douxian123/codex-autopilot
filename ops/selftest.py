@@ -196,6 +196,7 @@ def main():
             "test-research-adoption.py",
             "test-specialized-acceptance-executors.py",
             "test-central-command-followup-contract.py",
+            "test-full-prd-audit.py",
         )
         for guard in standalone_guards:
             print(f"  run  {guard}", flush=True)
