@@ -675,13 +675,13 @@ def main(argv):
         fails += has("首屏显示总状态文案", out["stateLabel"], payload.get("state_label"))
         if payload.get("enabled"):
             # 有待人工验收项时，首屏状态会叠加「等你验收」（见下方 review 分支），
-<<<<<<< HEAD
             # 这里只校验控制层允许的开启语义；lifecycle=draining 或用户暂停时用
             # 面板统一的「已暂停」，没有暂停且没有 exec/doing 时必须诚实显示待命。
+            # 保留人工验收、异常与卡点的优先级阶梯，不能因为生命周期分支把它们吞掉。
             lifecycle = str(payload.get("lifecycle") or "")
             if payload.get("enabled") is False:
                 state_base = "已关闭"
-            elif payload.get("paused"):
+            elif lifecycle == "draining" or payload.get("paused"):
                 state_base = "已暂停"
             elif payload.get("error"):
                 state_base = "异常"
@@ -705,16 +705,6 @@ def main(argv):
             elif status_has_block:
                 expected_status = ("运行中" if payload.get("exec_now") or payload.get("doing_items")
                                    else "待命") + " · 有卡点要处理"
-=======
-            # 这里只校验控制层允许的开启语义；没有 exec/doing 时必须诚实显示待命。
-            # lifecycle=draining / paused 时控制层明确要求显示「已暂停」，不能再按
-            # 旧 enabled 布尔值写死「待命」；这里镜像面板同一条生命周期阶梯。
-            lifecycle = str(payload.get("lifecycle") or "")
-            if lifecycle == "draining" or payload.get("paused"):
-                expected_status = "已暂停"
-            else:
-                expected_status = "运行中" if (payload.get("exec_now") or payload.get("doing_items")) else "待命"
->>>>>>> codex/selftest-land-budget-20261129b
             fails += has("一眼三问：状态", out["focusStatus"], expected_status)
         else:
             fails += has("一眼三问：状态", out["focusStatus"], "已关闭")
@@ -1540,7 +1530,6 @@ def main(argv):
         fails += has("结果代理分缺失时如实说取不到",
                      outcome_missing["outcomeScoreBox"], "取不到")
 
-<<<<<<< HEAD
         if not payload.get("enabled"):
             expected_master_state = "已关闭"
         elif payload.get("lifecycle") == "draining":
@@ -1553,12 +1542,6 @@ def main(argv):
             expected_master_state = "已启用"
         fails += has("首屏开关文案与控制层一致", out["masterState"],
                      expected_master_state)
-=======
-        expected_master = ("已关闭" if not payload.get("enabled") else
-                           "已暂停" if (str(payload.get("lifecycle") or "") == "draining"
-                                        or payload.get("paused")) else "已启用")
-        fails += has("首屏开关文案与控制层一致", out["masterState"], expected_master)
->>>>>>> codex/selftest-land-budget-20261129b
         fails += has("原生直连结论如实显示", out["nativeState"],
                      (payload.get("native") or {}).get("label"))
         socket_missing_payload = dict(payload)
