@@ -9358,6 +9358,8 @@ if __name__ == "__main__":
     run([sys.executable, str(OPS / "test-land-local-remote-worktree-guard.py")],
         cwd=str(OPS.parent))
     test_sync_trunk_truth_failclosed_non_truth()
+    run([sys.executable, str(OPS / "test-tick-truth-sync-branch-guard.py")],
+        cwd=str(OPS.parent))
     test_publish_lock_and_origin_containment()
     test_stale_lock_selfheals_and_never_deletes_others()
     test_daemon_lock_rejects_reused_pid()
