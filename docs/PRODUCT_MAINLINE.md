@@ -1,6 +1,6 @@
 # 产品主线（自动综合，勿手改）
 
-> 生成时间 2026-12-03 00:10:44　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
+> 生成时间 2026-12-03 00:26:11　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
 > 产品方向以 `ops/truth/mainline.json` 为准（人拍板）；这一页是 Agent 从决策/进展/问题/验收里综合出来的现状。
 
 ## Codex 自动挡
@@ -72,8 +72,6 @@
 
 ## 关键验收证据（核对用，不替代 mainline.json）
 
-- `A-0309` [P1] codex/acceptance-a0305-verify-20261130 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0310` [P1] codex/headless-browser-clone-fix-20261130 门禁预跑（未落盘）
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0311` [P1] codex/headless-browser-clone-fix-20261130 落盘验收
@@ -95,6 +93,8 @@
 - `A-0323` [P1] codex/resolve-conflict-burden-refresh-20261201 落盘验收
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0324` [P1] codex/conflict-burden-refresh-20261201 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0357` [P1] codex/gate-precheck-void-20261203 门禁预跑（未落盘）
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 
 ## 还差什么
@@ -349,11 +349,12 @@
 - `A-0322` [P1] codex/panel-shot-timeout-20261201 落盘验收
 - `A-0323` [P1] codex/resolve-conflict-burden-refresh-20261201 落盘验收
 - `A-0324` [P1] codex/conflict-burden-refresh-20261201 落盘验收
+- `A-0357` [P1] codex/gate-precheck-void-20261203 门禁预跑（未落盘）
 
 ## 进度概览
 
 - 累计关闭问题：16 条
 - 累计落盘：161 条
 - 未决问题：2 条
-- 已验收：218 条
+- 已验收：219 条
 
