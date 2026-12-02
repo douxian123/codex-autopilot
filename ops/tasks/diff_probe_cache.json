@@ -1198,5 +1198,37 @@
  "codex/project-autonomy-main-port-20261121@f15299e6ee5ac4371fcdfc9f0f9ad1b3266fab8f@feae5daa29d96ca1a8469b8cd58dc60625f09ba7": {
   "files": 23,
   "lines": 1043
+ },
+ "codex/panel-l0021-info-floor-20261129@5bb7a8cf7913b0bea73fe7b4b9a6ce13d0095619@df5fe1f2cf8e02a6ce69ce8594d5c0c5a2d05ed3": {
+  "files": 6,
+  "lines": 79
+ },
+ "codex/truth-l0021-waiting-human-20261203@18c824b927aef9c19ae70d78f34eb80f0bbfd52b@24f8bdbddf8f1671f85cad6585e413e038974560": {
+  "files": 1,
+  "lines": 248
+ },
+ "codex/final-ledger-restore-20261120@d9218bd59a7288a66e3967f10be8b1bff51c8090@46b0ab96805d10f9fed3721dcd4f35dab8a174a5": {
+  "files": 1,
+  "lines": 12
+ },
+ "codex/guard-release-version-20261119@9994dede77319360645bb7307f8d192d32fc7e69@46b0ab96805d10f9fed3721dcd4f35dab8a174a5": {
+  "files": 3,
+  "lines": 13
+ },
+ "codex/panel-l0021-info-floor-20261129@5bb7a8cf7913b0bea73fe7b4b9a6ce13d0095619@46b0ab96805d10f9fed3721dcd4f35dab8a174a5": {
+  "files": 6,
+  "lines": 79
+ },
+ "codex/prd-closure-package-20261121@44b485e4a045555b92fed90a41c24494654cc2df@46b0ab96805d10f9fed3721dcd4f35dab8a174a5": {
+  "files": 6,
+  "lines": 153
+ },
+ "codex/project-autonomy-mode-20261121@1aebb35c6630b5e7fcaf3605b26766d1d7785532@46b0ab96805d10f9fed3721dcd4f35dab8a174a5": {
+  "files": 7,
+  "lines": 621
+ },
+ "codex/release-124-truthctl-runtime-20261122@39e745af6b9fc4102f82b1f384336b79b3279e89@46b0ab96805d10f9fed3721dcd4f35dab8a174a5": {
+  "files": 6,
+  "lines": 263
  }
 }
