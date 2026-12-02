@@ -3,12 +3,11 @@
 - 源分支：`codex/panel-l0021-info-floor-20261129`
 - 执行分支：`codex/resolve-panel-l0021-info-floor-20261129`
 - 工作树：`/Users/danta/.newmax/workspace/autopilot-resolve-prepare-resolve-panel-l0021-info-floor-20261129`
-- 基于：`5da02be81d0a`（origin/main）
-- 状态：`gate_fail`
+- 基于：`df5fe1f2cf8e`（origin/main）
+- 状态：`needs_agent`
 
 ## 要解的冲突文件（保留的 marker）
 - `ops/panel_logic_check.py`
-- `ops/selftest.py`
 
 ## 怎么做
 1. 进 `/Users/danta/.newmax/workspace/autopilot-resolve-prepare-resolve-panel-l0021-info-floor-20261129`，逐个打开上面列出的文件，把 `<<<<<<<` / `=======` / `>>>>>>>` 改成正确的最终代码——想清楚两边意图，不是机械二选一。
