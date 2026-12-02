@@ -1,14 +1,14 @@
 # 全量 PRD 逐项实现闭环审计
 
-> 生成时间：2026-12-02T05:09:56+0800
+> 生成时间：2026-12-03T06:01:18+0800
 > 权威源：`docs/PRODUCT_CONTRACT.md`、`docs/PRE_ACCEPTANCE_STANDARD.md`、`docs/closure_plan.json`、`ops/truth/*.jsonl`、当前 `pre_acceptance` 判定。
 
 ## 结论先行
 
 - **不能宣称全量 PRD 100% 闭环生效。** 机器发布判据 5/5、九阶段施工计划全 done，只证明工程链和发布一致性；不等于逐项预验收通过、人工签收完成或现场可用。
 - 产品契约共 32 条：产品级 13 条中第 1 条仍 unknown，工程级 10 条与 PM 质量 9 条在文本上勾选，但其中「通知用户前逐项预验收 pass」被当前 `pre_acceptance=unknown` 反证。
-- 预验收字典共 113 条；当前纳入范围 113 条（未纳入 0 条），证据版本锚点 `c83df0a81da13e6bfd18716f58c2598409465ef3`，逐项证据文件 `ops/truth/pre_acceptance.jsonl` 存在（68 行），状态为 unknown：通过 17 条、unknown 96 条。未纳入项不能算通过。
-- 验收台账按同 id 收敛：原始 340 行、唯一 id 275 条；状态计数 {"void": 37, "verified": 229, "todo": 8, "wip": 1}。人工待签 9 条，机器 open 0 条。
+- 预验收字典共 113 条；当前纳入范围 113 条（未纳入 0 条），证据版本锚点 `6b42708f25e6ba88d9f12082eb5ccfbea1b5c125`，逐项证据文件 `ops/truth/pre_acceptance.jsonl` 存在（68 行），状态为 unknown：通过 0 条、unknown 113 条。未纳入项不能算通过。
+- 验收台账按同 id 收敛：原始 387 行、唯一 id 310 条；状态计数 {"void": 46, "verified": 255, "todo": 8, "wip": 1}。人工待签 9 条，机器 open 0 条。
 - 问题台账仍开：3 条；其中 L-0020 是「完整可对外顺畅产品」诉求，L-0021 是「面板真实运行和信息承载量」诉求，L-0019 是面板自然语言入口人工待确认。
 - 官方 ChatGPT 登录 / 原生 remote-control 配对仍未闭环；当前主档是自有 API key，不能替用户切登录或重启常驻服务。小白用户首次现场试用仍 unknown，发布动作未拍板。
 
@@ -45,7 +45,7 @@
 | M02 | 6.3 PM 质量验收 | 自研项能说明为什么没有采用成熟轮子，且范围不超出差异化目标。证据：产品契约第 1 节与第 7 节的竞品吸收边界，以及 PM 研究决策门禁。 | 是 | 机器层达成；人工签收/现场层仍受全局缺口约束 |
 | M03 | 6.3 PM 质量验收 | 施工项有依赖图、文件占地和冲突关系；重复工作不会并行覆盖。证据：`python3 ops/test-pm-closure-loop.py`、`python3 ops/selftest.py` 的 overlap 与 worker 门禁。 | 是 | 机器层达成；人工签收/现场层仍受全局缺口约束 |
 | M04 | 6.3 PM 质量验收 | 验收项能从用户预期推导，机器项和人工项分开；机器先验收，人工只处理剩余判断。证据：`python3 ops/test-acceptance-criteria.py`、`python3 ops/test-acceptance-selfcheck.py`。 | 是 | 机器层达成；人工签收/现场层仍受全局缺口约束 |
-| M05 | 6.3 PM 质量验收 | 验收管家在通知用户前必须完成产品级预验收：工程与后端、真实前端视觉/交互、小白可理解性、PRD 与用户预期对齐、证据审计五类基础检查，以及动态范围选中的安全、发布、AI 输出专项检查逐条 `pass`；任一失败、`unknown` 或未映射风险都先返修/补证据，不进入用户验收台。证据：`docs/PRE_ACCEPTANCE_STANDARD.md`、`python3 ops/test-pre-acceptance.py`、`python3 ops/test-specialized-acceptance-executors.py`、面板 `交付前自检` 区块。 | 是 | 当前反证：pre_acceptance=unknown，逐项证据 68 行、通过 17 条，不能按勾选认定闭环 |
+| M05 | 6.3 PM 质量验收 | 验收管家在通知用户前必须完成产品级预验收：工程与后端、真实前端视觉/交互、小白可理解性、PRD 与用户预期对齐、证据审计五类基础检查，以及动态范围选中的安全、发布、AI 输出专项检查逐条 `pass`；任一失败、`unknown` 或未映射风险都先返修/补证据，不进入用户验收台。证据：`docs/PRE_ACCEPTANCE_STANDARD.md`、`python3 ops/test-pre-acceptance.py`、`python3 ops/test-specialized-acceptance-executors.py`、面板 `交付前自检` 区块。 | 是 | 当前反证：pre_acceptance=unknown，逐项证据 68 行、通过 0 条，不能按勾选认定闭环 |
 | M06 | 6.3 PM 质量验收 | 产品结果不达标时，即使代码和测试通过，PM 也不能关闭项目。证据：`python3 ops/test-closure-package.py` 的真实入口证据闸门与主线的 outcome review 约定。 | 是 | 机器层达成；人工签收/现场层仍受全局缺口约束 |
 | M07 | 6.3 PM 质量验收 | 每轮收口都有 outcome review：继续、修实现、重新研究、重新规划、等待用户或关闭。证据：`docs/OPENSOURCE_RESEARCH.md` 的路线内化说明与 `python3 ops/test-prd-evolution.py` 的决策闸。 | 是 | 机器层达成；人工签收/现场层仍受全局缺口约束 |
 | M08 | 6.3 PM 质量验收 | PRD 修订台账有候选、决策、证据和 PRD 更新状态；高影响未决项会挡住 execute。证据：`python3 ops/test-prd-evolution.py`。 | 是 | 机器层达成；人工签收/现场层仍受全局缺口约束 |
@@ -69,19 +69,19 @@
 
 ## 三、预验收字典 113 条逐项判定
 
-当前 `pre_acceptance.evaluate()`（全量 113 条，expected_version=`c83df0a81da13e6bfd18716f58c2598409465ef3`）：status=`unknown`，label=`验收管家：有逐项缺证据或未判定，不通知你验收`，纳入 113 条，selected categories=engineering, frontend, comprehension, alignment, evidence, security, deployment, ai_output。专项类别已纳入同一版本判定；未取得对应证据的项仍按 unknown 处理。
+当前 `pre_acceptance.evaluate()`（全量 113 条，expected_version=`6b42708f25e6ba88d9f12082eb5ccfbea1b5c125`）：status=`unknown`，label=`验收管家：有逐项缺证据或未判定，不通知你验收`，纳入 113 条，selected categories=engineering, frontend, comprehension, alignment, evidence, security, deployment, ai_output。专项类别已纳入同一版本判定；未取得对应证据的项仍按 unknown 处理。
 
-逐项统计：{"total_dictionary": 113, "selected": 113, "not_selected": 0, "selected_states": {"unknown": 96, "pass": 17}}
+逐项统计：{"total_dictionary": 113, "selected": 113, "not_selected": 0, "selected_states": {"unknown": 113}}
 
 按责任类型汇总：
 
 | 责任类型 | 总数 | 通过 | 未知 | 失败 | 不适用 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 机器门禁 | 15 | 5 | 10 | 0 | 0 |
-| 机器门禁（真实浏览器） | 34 | 5 | 29 | 0 | 0 |
+| 机器门禁 | 15 | 0 | 15 | 0 | 0 |
+| 机器门禁（真实浏览器） | 34 | 0 | 34 | 0 | 0 |
 | 真人走查 | 15 | 0 | 15 | 0 | 0 |
 | 产品负责人对齐 | 14 | 0 | 14 | 0 | 0 |
-| 机器门禁（证据审计） | 14 | 7 | 7 | 0 | 0 |
+| 机器门禁（证据审计） | 14 | 0 | 14 | 0 | 0 |
 | 安全专项 | 7 | 0 | 7 | 0 | 0 |
 | 发布专项 / 发布授权 | 7 | 0 | 7 | 0 | 0 |
 | AI 专项 | 7 | 0 | 7 | 0 | 0 |
@@ -93,27 +93,27 @@
 | ENG-001 | 需求、范围和完成定义已锁定 | 工程与后端 | 当前版本无逐项证据 | command, result, version | command, result, version | 未知（证据不足） | 机器门禁 |
 | ENG-002 | 实现已落盘且能从当前提交定位 | 工程与后端 | 当前版本无逐项证据 | command, result, version | command, result, version | 未知（证据不足） | 机器门禁 |
 | ENG-003 | 编译或类型检查通过 | 工程与后端 | 当前版本无逐项证据 | command, result, version | command, result, version | 未知（证据不足） | 机器门禁 |
-| ENG-004 | 相关单元测试通过 | 工程与后端 | 总闸真实执行并通过，相关测试已跑；已取得：command, result, version | command, result, version | 无 | 通过 | 机器门禁 |
-| ENG-005 | 相关集成测试通过 | 工程与后端 | 十条真实输入端到端：集成、写入回读、唤醒幂等；已取得：command, result, version | command, result, version | 无 | 通过 | 机器门禁 |
+| ENG-004 | 相关单元测试通过 | 工程与后端 | 当前版本无逐项证据；总闸真实执行并通过，相关测试已跑；旧证据：command, result, version | command, result, version | version_mismatch | 未知（证据不足） | 机器门禁 |
+| ENG-005 | 相关集成测试通过 | 工程与后端 | 当前版本无逐项证据；十条真实输入端到端：集成、写入回读、唤醒幂等；旧证据：command, result, version | command, result, version | version_mismatch | 未知（证据不足） | 机器门禁 |
 | ENG-006 | 真实入口可达 | 工程与后端 | 当前版本无逐项证据 | command, result, version | command, result, version | 未知（证据不足） | 机器门禁 |
 | ENG-007 | 成功路径真实可用 | 工程与后端 | 当前版本无逐项证据 | command, result, version | command, result, version | 未知（证据不足） | 机器门禁 |
 | ENG-008 | 错误路径有明确结果 | 工程与后端 | 当前版本无逐项证据 | command, result, version | command, result, version | 未知（证据不足） | 机器门禁 |
-| ENG-009 | 数据写入后可真实回读 | 工程与后端 | 十条真实输入端到端：集成、写入回读、唤醒幂等；已取得：command, result, version | command, result, version | 无 | 通过 | 机器门禁 |
+| ENG-009 | 数据写入后可真实回读 | 工程与后端 | 当前版本无逐项证据；十条真实输入端到端：集成、写入回读、唤醒幂等；旧证据：command, result, version | command, result, version | version_mismatch | 未知（证据不足） | 机器门禁 |
 | ENG-010 | 权限边界正确 | 工程与后端 | 当前版本无逐项证据 | command, result, version | command, result, version | 未知（证据不足） | 机器门禁 |
-| ENG-011 | 重试行为可控且幂等 | 工程与后端 | 十条真实输入端到端：集成、写入回读、唤醒幂等；已取得：command, result, version | command, result, version | 无 | 通过 | 机器门禁 |
+| ENG-011 | 重试行为可控且幂等 | 工程与后端 | 当前版本无逐项证据；十条真实输入端到端：集成、写入回读、唤醒幂等；旧证据：command, result, version | command, result, version | version_mismatch | 未知（证据不足） | 机器门禁 |
 | ENG-012 | 停止或回滚路径可用 | 工程与后端 | 当前版本无逐项证据 | command, result, version | command, result, version | 未知（证据不足） | 机器门禁 |
 | ENG-013 | 并发冲突不会覆盖用户修改 | 工程与后端 | 当前版本无逐项证据 | command, result, version | command, result, version | 未知（证据不足） | 机器门禁 |
 | ENG-014 | 不会影响用户当前工作进程 | 工程与后端 | 当前版本无逐项证据 | command, result, version | command, result, version | 未知（证据不足） | 机器门禁 |
-| ENG-015 | 证据包含版本、命令、cwd和退出码 | 工程与后端 | 采集器把真实命令结果逐项写入台账，含版本、命令、cwd 和退出码；已取得：command, result, version | command, result, version | 无 | 通过 | 机器门禁 |
+| ENG-015 | 证据包含版本、命令、cwd和退出码 | 工程与后端 | 当前版本无逐项证据；采集器把真实命令结果逐项写入台账，含版本、命令、cwd 和退出码；旧证据：command, result, version | command, result, version | version_mismatch | 未知（证据不足） | 机器门禁 |
 
 ### frontend
 
 | 编号 | 预期 | 验收方法 | 当前实现/证据 | 必需证据 | 缺失证据 | 当前状态 | 责任类型 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| FE-001 | 真实首屏加载完成 | 真实浏览器 | 真实 Chrome CDP 首屏、布局、pageerror、console error 和失败请求检查；60/60 断言，截图 4 张，零浏览器错误；已取得：browser_assertion, screenshot, console_clean, version | browser_assertion, screenshot, console_clean, version | 无 | 通过 | 机器门禁（真实浏览器） |
+| FE-001 | 真实首屏加载完成 | 真实浏览器 | 当前版本无逐项证据；真实 Chrome CDP 首屏、布局、pageerror、console error 和失败请求检查；60/60 断言，截图 4 张，零浏览器错误；旧证据：browser_assertion, screenshot, console_clean, version | browser_assertion, screenshot, console_clean, version | version_mismatch | 未知（证据不足） | 机器门禁（真实浏览器） |
 | FE-002 | 页面展示真实数据而非fixture | 真实浏览器 | 当前版本无逐项证据 | browser_assertion, screenshot, console_clean, version | browser_assertion, console_clean, screenshot, version | 未知（证据不足） | 机器门禁（真实浏览器） |
-| FE-003 | 桌面首屏无遮挡和裁切 | 真实浏览器 | 真实 Chrome CDP 首屏、布局、pageerror、console error 和失败请求检查；60/60 断言，截图 4 张，零浏览器错误；已取得：browser_assertion, screenshot, console_clean, version | browser_assertion, screenshot, console_clean, version | 无 | 通过 | 机器门禁（真实浏览器） |
-| FE-004 | 窄屏无横向溢出 | 真实浏览器 | 真实 Chrome CDP 首屏、布局、pageerror、console error 和失败请求检查；60/60 断言，截图 4 张，零浏览器错误；已取得：browser_assertion, screenshot, console_clean, version | browser_assertion, screenshot, console_clean, version | 无 | 通过 | 机器门禁（真实浏览器） |
+| FE-003 | 桌面首屏无遮挡和裁切 | 真实浏览器 | 当前版本无逐项证据；真实 Chrome CDP 首屏、布局、pageerror、console error 和失败请求检查；60/60 断言，截图 4 张，零浏览器错误；旧证据：browser_assertion, screenshot, console_clean, version | browser_assertion, screenshot, console_clean, version | version_mismatch | 未知（证据不足） | 机器门禁（真实浏览器） |
+| FE-004 | 窄屏无横向溢出 | 真实浏览器 | 当前版本无逐项证据；真实 Chrome CDP 首屏、布局、pageerror、console error 和失败请求检查；60/60 断言，截图 4 张，零浏览器错误；旧证据：browser_assertion, screenshot, console_clean, version | browser_assertion, screenshot, console_clean, version | version_mismatch | 未知（证据不足） | 机器门禁（真实浏览器） |
 | FE-005 | 文本完整落在父容器内 | 真实浏览器 | 当前版本无逐项证据 | browser_assertion, screenshot, console_clean, version | browser_assertion, console_clean, screenshot, version | 未知（证据不足） | 机器门禁（真实浏览器） |
 | FE-006 | 动态内容不会造成布局跳动 | 真实浏览器 | 当前版本无逐项证据 | browser_assertion, screenshot, console_clean, version | browser_assertion, console_clean, screenshot, version | 未知（证据不足） | 机器门禁（真实浏览器） |
 | FE-007 | 视觉层级符合用户注意力顺序 | 真实浏览器 | 当前版本无逐项证据 | browser_assertion, screenshot, console_clean, version | browser_assertion, console_clean, screenshot, version | 未知（证据不足） | 机器门禁（真实浏览器） |
@@ -134,8 +134,8 @@
 | FE-022 | 输入、菜单、弹窗和跳转真实闭环 | 真实浏览器 | 当前版本无逐项证据 | browser_assertion, screenshot, console_clean, version | browser_assertion, console_clean, screenshot, version | 未知（证据不足） | 机器门禁（真实浏览器） |
 | FE-023 | 刷新后状态保持 | 真实浏览器 | 当前版本无逐项证据 | browser_assertion, screenshot, console_clean, version | browser_assertion, console_clean, screenshot, version | 未知（证据不足） | 机器门禁（真实浏览器） |
 | FE-024 | 后退或重新打开状态正确 | 真实浏览器 | 当前版本无逐项证据 | browser_assertion, screenshot, console_clean, version | browser_assertion, console_clean, screenshot, version | 未知（证据不足） | 机器门禁（真实浏览器） |
-| FE-025 | pageerror为零 | 真实浏览器 | 真实 Chrome CDP 首屏、布局、pageerror、console error 和失败请求检查；60/60 断言，截图 4 张，零浏览器错误；已取得：browser_assertion, screenshot, console_clean, version | browser_assertion, screenshot, console_clean, version | 无 | 通过 | 机器门禁（真实浏览器） |
-| FE-026 | console error为零 | 真实浏览器 | 真实 Chrome CDP 首屏、布局、pageerror、console error 和失败请求检查；60/60 断言，截图 4 张，零浏览器错误；已取得：browser_assertion, screenshot, console_clean, version | browser_assertion, screenshot, console_clean, version | 无 | 通过 | 机器门禁（真实浏览器） |
+| FE-025 | pageerror为零 | 真实浏览器 | 当前版本无逐项证据；真实 Chrome CDP 首屏、布局、pageerror、console error 和失败请求检查；60/60 断言，截图 4 张，零浏览器错误；旧证据：browser_assertion, screenshot, console_clean, version | browser_assertion, screenshot, console_clean, version | version_mismatch | 未知（证据不足） | 机器门禁（真实浏览器） |
+| FE-026 | console error为零 | 真实浏览器 | 当前版本无逐项证据；真实 Chrome CDP 首屏、布局、pageerror、console error 和失败请求检查；60/60 断言，截图 4 张，零浏览器错误；旧证据：browser_assertion, screenshot, console_clean, version | browser_assertion, screenshot, console_clean, version | version_mismatch | 未知（证据不足） | 机器门禁（真实浏览器） |
 | FE-027 | 关键API无未处理4xx或5xx | 真实浏览器 | 当前版本无逐项证据 | browser_assertion, screenshot, console_clean, version | browser_assertion, console_clean, screenshot, version | 未知（证据不足） | 机器门禁（真实浏览器） |
 | FE-028 | 页面结果与后端状态一致 | 真实浏览器 | 当前版本无逐项证据 | browser_assertion, screenshot, console_clean, version | browser_assertion, console_clean, screenshot, version | 未知（证据不足） | 机器门禁（真实浏览器） |
 | FE-029 | 截图覆盖默认态和关键状态 | 真实浏览器 | 当前版本无逐项证据 | browser_assertion, screenshot, console_clean, version | browser_assertion, console_clean, screenshot, version | 未知（证据不足） | 机器门禁（真实浏览器） |
@@ -190,18 +190,18 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | EVD-001 | 每个必检项都有证据 | 证据审计 | 当前版本无逐项证据 | evidence, version, provenance | evidence, provenance, version | 未知（证据不足） | 机器门禁（证据审计） |
 | EVD-002 | 证据能关联工程项和验收项 | 证据审计 | 当前版本无逐项证据 | evidence, version, provenance | evidence, provenance, version | 未知（证据不足） | 机器门禁（证据审计） |
-| EVD-003 | 证据有时间和版本 | 证据审计 | 采集器把真实命令结果逐项写入台账，含版本、命令、cwd 和退出码；已取得：evidence, version, provenance | evidence, version, provenance | 无 | 通过 | 机器门禁（证据审计） |
-| EVD-004 | 证据含命令、cwd、退出码或现场记录 | 证据审计 | 采集器把真实命令结果逐项写入台账，含版本、命令、cwd 和退出码；已取得：evidence, version, provenance | evidence, version, provenance | 无 | 通过 | 机器门禁（证据审计） |
-| EVD-005 | 截图是当前版本真实产物 | 证据审计 | 截图哈希与当前面板一致；60/60 断言，截图 4 张，零浏览器错误；已取得：evidence, version, provenance | evidence, version, provenance | 无 | 通过 | 机器门禁（证据审计） |
+| EVD-003 | 证据有时间和版本 | 证据审计 | 当前版本无逐项证据；采集器把真实命令结果逐项写入台账，含版本、命令、cwd 和退出码；旧证据：evidence, version, provenance | evidence, version, provenance | version_mismatch | 未知（证据不足） | 机器门禁（证据审计） |
+| EVD-004 | 证据含命令、cwd、退出码或现场记录 | 证据审计 | 当前版本无逐项证据；采集器把真实命令结果逐项写入台账，含版本、命令、cwd 和退出码；旧证据：evidence, version, provenance | evidence, version, provenance | version_mismatch | 未知（证据不足） | 机器门禁（证据审计） |
+| EVD-005 | 截图是当前版本真实产物 | 证据审计 | 当前版本无逐项证据；截图哈希与当前面板一致；60/60 断言，截图 4 张，零浏览器错误；旧证据：evidence, version, provenance | evidence, version, provenance | version_mismatch | 未知（证据不足） | 机器门禁（证据审计） |
 | EVD-006 | 截图覆盖关键状态 | 证据审计 | 当前版本无逐项证据 | evidence, version, provenance | evidence, provenance, version | 未知（证据不足） | 机器门禁（证据审计） |
-| EVD-007 | 失败证据不会被覆盖 | 证据审计 | 失败证据追加保留，不被后续成功覆盖；已取得：evidence, version, provenance | evidence, version, provenance | 无 | 通过 | 机器门禁（证据审计） |
-| EVD-008 | unknown不计为pass | 证据审计 | 预验收单测证明 unknown 不会被改判 pass；已取得：evidence, version, provenance | evidence, version, provenance | 无 | 通过 | 机器门禁（证据审计） |
+| EVD-007 | 失败证据不会被覆盖 | 证据审计 | 当前版本无逐项证据；失败证据追加保留，不被后续成功覆盖；旧证据：evidence, version, provenance | evidence, version, provenance | version_mismatch | 未知（证据不足） | 机器门禁（证据审计） |
+| EVD-008 | unknown不计为pass | 证据审计 | 当前版本无逐项证据；预验收单测证明 unknown 不会被改判 pass；旧证据：evidence, version, provenance | evidence, version, provenance | version_mismatch | 未知（证据不足） | 机器门禁（证据审计） |
 | EVD-009 | 证据不是fixture-only | 证据审计 | 当前版本无逐项证据 | evidence, version, provenance | evidence, provenance, version | 未知（证据不足） | 机器门禁（证据审计） |
 | EVD-010 | 发布、提交和测试对象一致 | 证据审计 | 当前版本无逐项证据 | evidence, version, provenance | evidence, provenance, version | 未知（证据不足） | 机器门禁（证据审计） |
 | EVD-011 | 用户入口可以重复验证 | 证据审计 | 当前版本无逐项证据 | evidence, version, provenance | evidence, provenance, version | 未知（证据不足） | 机器门禁（证据审计） |
 | EVD-012 | 发布动作与工程完成分离 | 证据审计 | 当前版本无逐项证据 | evidence, version, provenance | evidence, provenance, version | 未知（证据不足） | 机器门禁（证据审计） |
-| EVD-013 | 人工验收只接收预验收后的剩余项 | 证据审计 | 人工验收必须先有机器自验证据；已取得：evidence, version, provenance | evidence, version, provenance | 无 | 通过 | 机器门禁（证据审计） |
-| EVD-014 | 验收失败可重开并保留历史 | 证据审计 | 重开保留历史，不覆盖旧证据；已取得：evidence, version, provenance | evidence, version, provenance | 无 | 通过 | 机器门禁（证据审计） |
+| EVD-013 | 人工验收只接收预验收后的剩余项 | 证据审计 | 当前版本无逐项证据；人工验收必须先有机器自验证据；旧证据：evidence, version, provenance | evidence, version, provenance | version_mismatch | 未知（证据不足） | 机器门禁（证据审计） |
+| EVD-014 | 验收失败可重开并保留历史 | 证据审计 | 当前版本无逐项证据；重开保留历史，不覆盖旧证据；旧证据：evidence, version, provenance | evidence, version, provenance | version_mismatch | 未知（证据不足） | 机器门禁（证据审计） |
 
 ### security
 
@@ -264,8 +264,8 @@
 | 编号 | 状态 | 类型 | 标题 |
 | --- | --- | --- | --- |
 | L-0019 | awaiting_human | visual | 打开自动挡面板自然语言触发不稳定：用户说“打开自动挡面板”后，Codex 会话只分析入口、没有调用 render_autopilot_panel |
-| L-0020 | open | gate | 按你推荐的来，这些肯定不是我发现、修好，然后我自己能用就好了。肯定是它作为一个完整的、能够对外发表的、能让普通人也用得明白的顺畅产品为标准。 |
 | L-0021 | open | ux | 这个面板现在真的能够正常运行在运作吗？怎么全都是报红点点报错还是什么东西？而且这个面板现在的信息承载量怎么少了这么多？连最基础的施工地图、整体进度、项目文件夹这 |
+| L-0023 | open | bug | 安装期磁盘写入修复已在 main，但现场 release 0.6.0-preview.152 未换代，land 门禁仍 ENOSPC |
 
 ## 五、本轮现场证据
 
