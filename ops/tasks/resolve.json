@@ -299,7 +299,7 @@
     "d4fad03a9d3589609350309ccdadaf13afddcc6e"
    ],
    "created": "2026-12-02 20:20:09",
-   "updated": "2026-12-03 00:02:08",
+   "updated": "2026-12-03 00:07:37",
    "conflict_files": [
     "ops/panel_logic_check.py",
     "ops/selftest.py"
@@ -310,7 +310,7 @@
    ],
    "auto_resolved_jsonl": [],
    "status": "gate_fail",
-   "gate_output": "SS  计数：已合入\n  PASS  计数：待你验收\n  PASS  系统首屏只显示健康结论\n  PASS  系统首屏不铺开队列与守护读数\n  PASS  工程详情保留冲突读数\n  PASS  首屏显示最近完成了什么\n  PASS  最近收口正文不露原始 ID\n  PASS  最近收口正文不露工程路径与命令\n  PASS  最近收口 ID 保留在 title/aria\n  PASS  最近收口首屏只报前三条\n  PASS  最近收口正文最多三条\n  PASS  首屏显示北极星闭环率数字\n  PASS  首屏显示闭环率分子分母\n  PASS  关闭后开关行说清楚已关闭\n  PASS  关闭后不再显示正在运行\n  PASS  关闭后总状态是关闭态\n  PASS  关闭后副标题说明 Codex 回到原生\n  PASS  窗口集合按官方嵌套字段分组显示会话\n  PASS  没归组的会话没有混进集合\n  PASS  体验契约投影到面板首屏\n  PASS  体验契约状态为 ok\n  PASS  体验契约缺失时如实提示\n  PASS  渲染契约投影到中间态面板\n  PASS  当前面板声明为 interim renderer\n  PASS  渲染契约缺失时如实提示\n  PASS  项目名缺失时健康条不泄漏 None\n\n结果：全部通过\n\n[panel-render] $ python3 ops/panel_render_check.py --no-shot (cwd=.) -> exit 0\nCodex Autopilot 面板渲染检查\n  PASS  首屏已渲染真实数据（非“读取中”）\n  PASS  项目卡以面性折叠容器呈现\n  PASS  项目卡默认全部折叠\n  PASS  折叠项目时项目级运行控制不可见\n  PASS  项目卡展开后可读明细\n  PASS  当前项目自主运行入口在项目主容器内\n  PASS  当前项目自主运行入口默认折叠\n  PASS  项目卡展开区有目标编辑入口\n  PASS  项目摘要不铺开工程路径\n  PASS  项目摘要不铺开工作项标题\n  PASS  项目摘要不铺开门禁与雷达明细\n  PASS  当前项目不在其他项目列表里重复出现\n  PASS  项目卡摘要显示当前步骤\n  PASS  项目卡摘要显示当前目标\n  PASS  项目卡展开区显示 19 层工程进度\n  PASS  工程快照日期在展开区可查\n  PASS  工程下一步在展开区可查\n  PASS  工程卡点在展开区可查\n  PASS  质量门禁在展开区可查\n  PASS  工作项明细在展开区可查\n  PASS  首屏显示绑定项目名\n  PASS  首屏正文不铺开绑定项目路径\n  PASS  输入落点预览显示将落到项目\n  PASS  首屏显示总状态文案\n  PASS  首屏显示上下文健康结论\n  PASS  首屏显示正在做什么\n  PASS  首屏显示原生直连结论\n  PASS  有「项目」区块\n  PASS  高级区保留「工作项走到哪了」区块\n  PASS  高级区保留「验收证据与 Codex 工作区」区块\n  PASS  只有一张验收卡，不再重复空待确认卡\n  PASS  路线里显示下一步\n  PASS  首屏不重复解释入口\n  PASS  面板输入框收进高级区\n  P\n  ... [门禁输出截断，完整结果见验收台账]\n  main 仍是 3a5c2bf898，源分支 codex/resolve-selftest-land-budget-20261129b 未受影响"
+   "gate_output": "SS  计数：已合入\n  PASS  计数：待你验收\n  PASS  系统首屏只显示健康结论\n  PASS  系统首屏不铺开队列与守护读数\n  PASS  工程详情保留冲突读数\n  PASS  首屏显示最近完成了什么\n  PASS  最近收口正文不露原始 ID\n  PASS  最近收口正文不露工程路径与命令\n  PASS  最近收口 ID 保留在 title/aria\n  PASS  最近收口首屏只报前三条\n  PASS  最近收口正文最多三条\n  PASS  首屏显示北极星闭环率数字\n  PASS  首屏显示闭环率分子分母\n  PASS  关闭后开关行说清楚已关闭\n  PASS  关闭后不再显示正在运行\n  PASS  关闭后总状态是关闭态\n  PASS  关闭后副标题说明 Codex 回到原生\n  PASS  窗口集合按官方嵌套字段分组显示会话\n  PASS  没归组的会话没有混进集合\n  PASS  体验契约投影到面板首屏\n  PASS  体验契约状态为 ok\n  PASS  体验契约缺失时如实提示\n  PASS  渲染契约投影到中间态面板\n  PASS  当前面板声明为 interim renderer\n  PASS  渲染契约缺失时如实提示\n  PASS  项目名缺失时健康条不泄漏 None\n\n结果：全部通过\n\n[panel-render] $ python3 ops/panel_render_check.py --no-shot (cwd=.) -> exit 0\nCodex Autopilot 面板渲染检查\n  PASS  首屏已渲染真实数据（非“读取中”）\n  PASS  项目卡以面性折叠容器呈现\n  PASS  项目卡默认全部折叠\n  PASS  折叠项目时项目级运行控制不可见\n  PASS  项目卡展开后可读明细\n  PASS  当前项目自主运行入口在项目主容器内\n  PASS  当前项目自主运行入口默认折叠\n  PASS  项目卡展开区有目标编辑入口\n  PASS  项目摘要不铺开工程路径\n  PASS  项目摘要不铺开工作项标题\n  PASS  项目摘要不铺开门禁与雷达明细\n  PASS  当前项目不在其他项目列表里重复出现\n  PASS  项目卡摘要显示当前步骤\n  PASS  项目卡摘要显示当前目标\n  PASS  项目卡展开区显示 19 层工程进度\n  PASS  工程快照日期在展开区可查\n  PASS  工程下一步在展开区可查\n  PASS  工程卡点在展开区可查\n  PASS  质量门禁在展开区可查\n  PASS  工作项明细在展开区可查\n  PASS  首屏显示绑定项目名\n  PASS  首屏正文不铺开绑定项目路径\n  PASS  输入落点预览显示将落到项目\n  PASS  首屏显示总状态文案\n  PASS  首屏显示上下文健康结论\n  PASS  首屏显示正在做什么\n  PASS  首屏显示原生直连结论\n  PASS  有「项目」区块\n  PASS  高级区保留「工作项走到哪了」区块\n  PASS  高级区保留「验收证据与 Codex 工作区」区块\n  PASS  只有一张验收卡，不再重复空待确认卡\n  PASS  路线里显示下一步\n  PASS  首屏不重复解释入口\n  PASS  面板输入框收进高级区\n  P\n  ... [门禁输出截断，完整结果见验收台账]\n  main 仍是 d24735c920，源分支 codex/resolve-selftest-land-budget-20261129b 未受影响"
   },
   {
    "slug": "panel-l0021-info-floor-20261129",
@@ -342,5 +342,5 @@
    "gate_output": "→ codex/resolve-panel-l0021-info-floor-20261129: 8 提交、落后 63、无冲突\n  步骤：主干工作树 merge → 验证门禁 → 写进展/验收台账 → push origin/main → 同步 main\n  !配置的落盘主干不可安全切换（/Users/danta/Documents/Codex/codex-autopilot-native-autopilot-trunk），已改用一次性干净主干：/Users/danta/.newmax/workspace/autopilot-resolve-prepare-trunk\n  已把 80 个真相层文件从切换前状态写回（路由/台账不丢）\n  真相层 3 个文件已提交（chore(truth): sync state before landing）\n  PM 产品决策门 ok\n  merge ok（main 未动）\n  验证门禁 × 失败 → 丢弃，main 不动\n[experience-contract] evidence_fail：人工证据：人工验收项未由人确认: attention-order；人工验收项未由人确认: information-density；人工验收项未由人确认: task-completion\n  main 仍是 3a5c2bf898，源分支 codex/resolve-panel-l0021-info-floor-20261129 未受影响"
   }
  ],
- "updated": "2026-12-03 00:02:08"
+ "updated": "2026-12-03 00:07:37"
 }
