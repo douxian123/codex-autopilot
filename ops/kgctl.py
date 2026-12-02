@@ -5650,7 +5650,8 @@ def _landed_resolve_branches() -> set:
 def _open_resolve_sources() -> set:
     """仍在进行（未落盘、未放弃）的冲突任务对应的源分支集合。"""
     return {t.get("branch") for t in load_resolve().get("tasks", [])
-            if t.get("status") in ("needs_agent", "gate_fail") and t.get("branch")}
+            if t.get("status") in ("needs_agent", "gate_fail", "waiting_human")
+            and t.get("branch")}
 
 
 def _decided_resolve_branches() -> set:
@@ -5690,7 +5691,7 @@ def _committed_settled_resolve_record(branch: str, slug: str) -> dict | None:
 
 
 def _open_resolve_tasks() -> list:
-    """还没收口的冲突任务（needs_agent / gate_fail），已收口的旧记录不算。
+    """还没收口的冲突任务（needs_agent / gate_fail / waiting_human），已收口的旧记录不算。
 
     早期留下的 needs_agent 记录会和后来的 landed/abandoned 并存，不去重就会把
     已经收口的分支一直报成「待解」——`--status` 与 `--list` 必须用同一套口径。
@@ -5699,7 +5700,7 @@ def _open_resolve_tasks() -> list:
     settled = {t.get("slug") for t in tasks if t.get("status") in ("landed", "abandoned")}
     settled |= {t.get("branch") for t in tasks if t.get("status") in ("landed", "abandoned")}
     return [t for t in tasks
-            if t.get("status") in ("needs_agent", "gate_fail")
+            if t.get("status") in ("needs_agent", "gate_fail", "waiting_human")
             and t.get("slug") not in settled and t.get("branch") not in settled]
 
 
@@ -5708,7 +5709,7 @@ def _find_resolve_task(target: str):
     settled = {t.get("slug") for t in tasks if t.get("status") in ("landed", "abandoned")}
     settled |= {t.get("branch") for t in tasks if t.get("status") in ("landed", "abandoned")}
     for t in tasks:
-        if t.get("status") not in ("needs_agent", "gate_fail"):
+        if t.get("status") not in ("needs_agent", "gate_fail", "waiting_human"):
             continue
         if t.get("slug") in settled or t.get("branch") in settled:
             continue
@@ -5859,13 +5860,20 @@ def _resolve_land(rec: dict, wt: Path) -> int:
             print(f"✓ {resolve_branch} 已通过门禁并落盘；worktree 已回收，源分支 {rec['branch']} 未改动。")
         print(f"RESOLVE_RESULT branch={rec['branch']} outcome=landed")
         return 0
-    rec["status"] = "gate_fail"
+    # 人工验收未签不是可重试的瞬时门禁失败。写 waiting_human，让 daemon 停在
+    # 人工闸口；worktree 保留，人签收后仍可显式 `resolve --finish <slug> --go`。
+    waiting_human = "人工验收项未由人确认" in out
+    rec["status"] = "waiting_human" if waiting_human else "gate_fail"
     rec["gate_output"] = out[-1500:]
     _write_resolve_record(rec)
     _write_resolve_task_md(rec)
-    print(f"× 门禁未通过：{resolve_branch} 留在 {wt}，已登记任务 {rec['slug']}（gate_fail）。")
-    print(f"  在该工作树修到过门禁，再 kgctl resolve --finish {rec['slug']} --go。")
-    print(f"RESOLVE_RESULT branch={rec['branch']} outcome=gate_fail")
+    outcome = "waiting_human" if waiting_human else "gate_fail"
+    print(f"× 门禁未通过：{resolve_branch} 留在 {wt}，已登记任务 {rec['slug']}（{outcome}）。")
+    if waiting_human:
+        print("  人工验收项未由人确认：机器不再重试；人签收后显式 resolve --finish --go。")
+    else:
+        print(f"  在该工作树修到过门禁，再 kgctl resolve --finish {rec['slug']} --go。")
+    print(f"RESOLVE_RESULT branch={rec['branch']} outcome={outcome}")
     return res.returncode or 1
 
 
