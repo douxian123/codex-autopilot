@@ -81,7 +81,11 @@ def seed(root):
     git(repo, "add", "app.txt")
     git(repo, "commit", "-q", "-m", "origin advance")
     git(repo, "update-ref", "refs/remotes/origin/main", head(repo))
-    git(repo, "checkout", "-q", "codex/old")
+    # 低层 sync_trunk_truth 现在禁止在命名功能分支上提交真相层；本夹具要测的是
+    # 「旧 HEAD + 工作副本/索引等于 origin/main」的假脏，不测功能分支污染。
+    # 用 detached HEAD 停在同一条已合入提交上，既保留旧 HEAD 场景，也不绕开守卫：
+    # 命名功能分支的 fail-closed 由 test-tick-truth-sync-branch-guard.py 单独锁住。
+    git(repo, "checkout", "-q", "--detach", "codex/old")
     return repo
 
 
