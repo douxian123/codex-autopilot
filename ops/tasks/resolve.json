@@ -310,7 +310,35 @@
    ],
    "auto_resolved_jsonl": [],
    "status": "needs_agent"
+  },
+  {
+   "slug": "panel-l0021-info-floor-20261129",
+   "branch": "codex/panel-l0021-info-floor-20261129",
+   "resolve_branch": "codex/resolve-panel-l0021-info-floor-20261129",
+   "worktree": "/Users/danta/.newmax/workspace/autopilot-resolve-prepare-resolve-panel-l0021-info-floor-20261129",
+   "base_main": "5da02be81d0adc5cee20983f2abc785794ef8967",
+   "source_head": "5bb7a8cf7913b0bea73fe7b4b9a6ce13d0095619",
+   "source_commits": [
+    "7b53b43accc0ed97708366b8b7bf926c568a31d7",
+    "72c6a3ef49c27bf7f59709c8d1e7fa8e7779638e",
+    "16ebe23a87938de390c109d2690a49eeaea1fdb1",
+    "e9ac1c1853ff811fd5a531c44ad69ddf496ece3a",
+    "b945960a722b25acee6c6b159382feff5936c3c4",
+    "5bb7a8cf7913b0bea73fe7b4b9a6ce13d0095619"
+   ],
+   "created": "2026-12-02 20:21:42",
+   "updated": "2026-12-02 20:21:42",
+   "conflict_files": [
+    "ops/panel_logic_check.py",
+    "ops/selftest.py"
+   ],
+   "unresolved_files": [
+    "ops/panel_logic_check.py",
+    "ops/selftest.py"
+   ],
+   "auto_resolved_jsonl": [],
+   "status": "needs_agent"
   }
  ],
- "updated": "2026-12-02 20:20:09"
+ "updated": "2026-12-02 20:21:43"
 }
