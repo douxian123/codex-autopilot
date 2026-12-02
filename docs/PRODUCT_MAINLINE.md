@@ -1,6 +1,6 @@
 # 产品主线（自动综合，勿手改）
 
-> 生成时间 2026-12-03 03:36:33　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
+> 生成时间 2026-12-03 04:15:53　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
 > 产品方向以 `ops/truth/mainline.json` 为准（人拍板）；这一页是 Agent 从决策/进展/问题/验收里综合出来的现状。
 
 ## Codex 自动挡
@@ -59,9 +59,6 @@
 
 ## 最近在推进
 
-- [已归档] @ d9218bd59a codex/final-ledger-restore-20261120 相对自身基线的独有内容已逐文件确认全部存在于 main，属重复分支，不产生空合并提交。
-- [已落盘] @ 2d0fe43873 codex/converge-d218251f8b 验证门禁通过，已落盘 main @ 2d0fe43873；改动：本次合并未带进新内容（分支内容已在主干，属空合并）｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
-- [已完成] L-0020 机器门禁三条真实全绿，真实面板入口已观察并回写；按闭环施工包验收口径收敛。对外发表剩余缺口（现场换代 L-0023、人工验收项）不由本条代签，保持各自台账状态。
 - [已落盘] @ 97c6c869f8 codex/fix-orphan-residue-hash-flake-20261203 验证门禁通过，已落盘 main @ 97c6c869f8；改动 1 个文件：ops/test-orphan-residue.py（+3/-3）｜1 file changed, 3 insertions(+), 3 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
 - [已落盘] @ 8b5da85af1 codex/truth-l0020-gate-evidence-20261203 验证门禁通过，已落盘 main @ 8b5da85af1；改动 2 个文件：ops/truth/ledger.jsonl（+1/-0）、ops/truth/progress.jsonl（+1/-0）｜2 files changed, 2 insertions(+)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
 - [已落盘] @ 41b85e19db codex/resolve-guard-release-abandon-20261203 验证门禁通过，已落盘 main @ 41b85e19db；改动：本次合并未带进新内容（分支内容已在主干，属空合并）｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
@@ -69,15 +66,12 @@
 - [已落盘] @ 00f61088af codex/resolve-autonomy-mode-abandon-20261203 验证门禁通过，已落盘 main @ 00f61088af；改动：本次合并未带进新内容（分支内容已在主干，属空合并）｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
 - [已落盘] @ bbae251909 codex/resolve-salvage-preserve-dirty-20261203 验证门禁通过，已落盘 main @ bbae251909；改动 2 个文件：ops/disk_reap.py.pre-compact-lock-20261125-094147（+863/-0）、ops/tasks/resolve.json（+17/-1）｜2 files changed, 880 insertions(+), 1 deletion(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
 - [已落盘] @ 5c055e2934 codex/resolve-abandon-autonomy-main-port-20261203 验证门禁通过，已落盘 main @ 5c055e2934；改动 1 个文件：ops/tasks/resolve.json（+17/-1）｜1 file changed, 17 insertions(+), 1 deletion(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
+- [已落盘] @ d3c6e1698e codex/status-other-project-pending-20261203 验证门禁通过，已落盘 main @ d3c6e1698e；改动 3 个文件：ops/central_mcp.py（+36/-4）、ops/stage_table.py（+25/-1）、ops/test-stage-table.py（+10/-0）｜3 files changed, 71 insertions(+), 5 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0386
+- [已落盘] @ 6659a9c427 codex/tick-truth-sync-branch-guard-20261203 验证门禁通过，已落盘 main @ 6659a9c427；改动 4 个文件：ops/kgctl.py（+92/-11）、ops/selftest.py（+2/-0）、ops/test-tick-truth-sync-branch-guard.py（+155/-0）、ops/test-truth-sync-stale-head-fake-dirty.py（+5/-1）｜4 files changed, 254 insertions(+), 12 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0391
+- [已归档] @ dd0b7f92a0 dd0b7f92a 是旧 tick 在功能分支上生成的真相层污染快照；该分支主体 d3c6e1698 已落盘 main，污染快照含会删除 A-0387 的旧 acceptance 状态。标记 superseded，源分支保留不删除、不合并。
 
 ## 关键验收证据（核对用，不替代 mainline.json）
 
-- `A-0364` [P1] codex/resolve-human-gate-waiting-20261203 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0366` [P1] codex/waiting-human-adopt-guard-20261203 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0371` [P1] codex/preacceptance-install-evidence-fixes-20261202 门禁预跑（未落盘）
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0372` [P1] codex/converge-d218251f8b 落盘验收
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0373` [P1] codex/fix-orphan-residue-hash-flake-20261203 落盘验收
@@ -95,6 +89,12 @@
 - `A-0383` [P1] codex/resolve-abandon-autonomy-main-port-20261203 落盘验收
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0386` [P1] codex/status-other-project-pending-20261203 门禁预跑（未落盘）
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0387` [P1] codex/status-other-project-pending-20261203 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0391` [P1] codex/tick-truth-sync-branch-guard-20261203 门禁预跑（未落盘）
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0393` [P1] codex/tick-truth-sync-branch-guard-20261203 落盘验收
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 
 ## 还差什么
@@ -378,11 +378,14 @@
 - `A-0382` [P1] codex/resolve-salvage-preserve-dirty-20261203 落盘验收
 - `A-0383` [P1] codex/resolve-abandon-autonomy-main-port-20261203 落盘验收
 - `A-0386` [P1] codex/status-other-project-pending-20261203 门禁预跑（未落盘）
+- `A-0387` [P1] codex/status-other-project-pending-20261203 落盘验收
+- `A-0391` [P1] codex/tick-truth-sync-branch-guard-20261203 门禁预跑（未落盘）
+- `A-0393` [P1] codex/tick-truth-sync-branch-guard-20261203 落盘验收
 
 ## 进度概览
 
 - 累计关闭问题：17 条
-- 累计落盘：181 条
+- 累计落盘：183 条
 - 未决问题：2 条
-- 已验收：247 条
+- 已验收：250 条
 
