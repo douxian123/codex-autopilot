@@ -4,7 +4,7 @@
 - 执行分支：`codex/resolve-selftest-land-budget-20261129b`
 - 工作树：`/Users/danta/.newmax/workspace/autopilot-resolve-prepare-resolve-selftest-land-budget-20261129b`
 - 基于：`c98fb3ab4f02`（origin/main）
-- 状态：`needs_agent`
+- 状态：`gate_fail`
 
 ## 要解的冲突文件（保留的 marker）
 - `ops/panel_logic_check.py`
