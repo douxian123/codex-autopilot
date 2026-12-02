@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-01",
+ "updated": "2026-12-03",
  "modules": [
   {
    "area": "唯一入口",
@@ -138,14 +138,17 @@
   },
   {
    "area": "发布与守护现场",
-   "behavior": "0.6.0-preview.152 已安装并进入插件缓存；常驻守护 pid 16080 指向 release 152 且绑定状态根。2026-12-01 现场 product_eval 5/5 且阴性对照 8/8；但全量 PRD 未 100% 闭环：同 id 收敛后人工待签 9 项（A-0022/A-0044/A-0187-A-0192/A-0261），7 条历史探针或未落盘门禁预跑已标 void（非 verified）；pre_acceptance 无 ops/truth/pre_acceptance.jsonl，状态 unknown，92 条适用项无逐项证据；问题台账 L-0020/L-0021 仍 open、L-0019 awaiting_human；官方 ChatGPT 登录/原生 remote-control 配对、首次小白试用和发布动作均未闭环。",
-   "why": "2026-12-01 全量 PRD 逐项审计：纠正历史重复记录导致的 19 项误导；同 id 收敛后人工待签 9 项，历史预跑/探针 7 项标 void；pre_acceptance 无逐项证据仍为 unknown",
+   "behavior": "0.6.0-preview.152 已安装并进入插件缓存；常驻守护 pid 16080 指向 release 152 且绑定状态根。2026-12-01T23:05:15+08:00 现场跑 python3 /Users/danta/plugins/codex-autopilot/releases/0.6.0-preview.152/ops/product_eval.py -> 可以对外（5/5 通过），阴性对照 8/8 变红；PRD 九阶段门禁与 16 条专项门禁全部 exit 0。ops/truth/acceptance.jsonl 仍有人工待签 9 项未签收，预验收结论为状态 unknown；官方隔离登录/原生直连 ChatGPT 配对仍属人工边界。机器 5/5 不等于全量 PRD 人工签收闭环，也不代表已发布。",
+   "why": "区分机器发布判据、工程门禁与人工签收/登录配对/发布授权；避免过期 4/5 和片段化 product_state 让面板误报或把机器判据冒充全量闭环。",
    "files": [
-    "docs/FULL_PRD_CLOSURE_AUDIT.md",
-    "ops/truth/acceptance.jsonl",
+    "plugin/.codex-plugin/plugin.json",
+    "docs/PREVIEW.md",
+    "docs/BETA_LOCAL_TRIAL.md",
+    "ops/central_daemon.py",
+    "ops/selftest.py",
     "ops/truth/product_state.json"
    ],
-   "updated": "2026-12-01"
+   "updated": "2026-12-03"
   }
  ]
 }

@@ -1,6 +1,6 @@
 # 产品主线（自动综合，勿手改）
 
-> 生成时间 2026-12-02 20:19:43　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
+> 生成时间 2026-12-03 00:10:44　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
 > 产品方向以 `ops/truth/mainline.json` 为准（人拍板）；这一页是 Agent 从决策/进展/问题/验收里综合出来的现状。
 
 ## Codex 自动挡
@@ -44,7 +44,7 @@
 - **验收结论口径**：当前知识图谱走查修复分支已提交推送但尚未合入 main；真实浏览器复放和 30 条全量重跑未完成，因此不能宣称符合预期或全产品闭环生效。
 - **中心调度闭环**：当前知识图谱走查中，P01 首值定义修复、P01 当前合并复放证据、验收台账去重均已合入本地与远端 main；E-014 运行身份两条门禁已在干净副本实跑为绿，但 T37 全量 Release Gates、T38/T39 发布证据包、P07 移动端窄屏裁切仍未闭环。
 - **浏览器插件现场可用性专项**：用户反馈插件实际上用不了；当前不再以 main 合并或旧门禁绿作为完成证据，必须同时证明入口可达、安装包预填正确、真实 Chromium 装载、划线/右键自动提交并当场生长。
-- **发布与守护现场**：0.6.0-preview.152 已安装并进入插件缓存；常驻守护 pid 16080 指向 release 152 且绑定状态根。2026-12-01T23:05:15+08:00 现场跑 python3 /Users/danta/plugins/codex-autopilot/releases/0.6.0-preview.152/ops/product_eval.py -> 可以对外（5/5 通过），阴性对照 8/8 变红；PRD 九阶段门禁与 16 条专项门禁全部 exit 0。ops/truth/acceptance.jsonl 仍有 19 项 needs_human 未签收，官方隔离登录/原生直连 ChatGPT 配对仍属人工边界；机器 5/5 不等于全量 PRD 人工签收闭环，也不代表已发布。
+- **发布与守护现场**：0.6.0-preview.152 已安装并进入插件缓存；常驻守护 pid 16080 指向 release 152 且绑定状态根。2026-12-01T23:05:15+08:00 现场跑 python3 /Users/danta/plugins/codex-autopilot/releases/0.6.0-preview.152/ops/product_eval.py -> 可以对外（5/5 通过），阴性对照 8/8 变红；PRD 九阶段门禁与 16 条专项门禁全部 exit 0。ops/truth/acceptance.jsonl 仍有人工待签 9 项未签收，预验收结论为状态 unknown；官方隔离登录/原生直连 ChatGPT 配对仍属人工边界。机器 5/5 不等于全量 PRD 人工签收闭环，也不代表已发布。
 
 ## 决策脉络
 
