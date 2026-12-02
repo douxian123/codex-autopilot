@@ -1860,8 +1860,7 @@ def cmd_intake(args):
     cmd_board([])
     cmd_dash([])
     print("\n[4/5] commit truth state", flush=True)
-    sync_trunk_truth(REPO, "sync from intake")
-    push_truth_state()
+    sync_and_push_truth_state("sync from intake")
     print("\n[5/5] what to do next", flush=True)
     _truth("next")
 
@@ -5099,6 +5098,11 @@ def reset_trunk_head(wt: Path) -> None:
 def sync_trunk_truth(wt: Path, reason: str) -> bool:
     """把主干工作树上真相层 / 生成视图的改动提交掉（只显式列出这些路径）。
 
+    状态根在功能分支时绝不能在这里提交：否则 `chore(truth)` 落到 codex 分支，
+    既污染功能分支，又让 `origin/main..HEAD` 出现假 ahead，随后 push 把旧快照
+    推上主干（2026-12-03 实测：一次 tick 把已落盘分支重新推进队列，并打算
+    删掉 A-0387 的验收行）。tick/intake 应走 `sync_and_push_truth_state()`。
+
     判据分三类，缺一类就会永久卡死：
       * 真相层 -> 本次要提交；
       * 运行时伴随文件（`data/*.db-wal` 这类）-> 既不是人造改动也不该提交，豁免放行。
@@ -5106,6 +5110,14 @@ def sync_trunk_truth(wt: Path, reason: str) -> bool:
         2026-11-16 实测正是这两条 wal 让 tick 的 [7/8] 每拍都被拒、真相层永远推不上 main；
       * 其余（代码 / 产品文件）-> fail-closed，绝不吞进 `chore(truth)`。
     """
+    head_branch = proc_run(["git", "-C", str(wt), "symbolic-ref", "-q",
+                            "--short", "HEAD"], capture_output=True, text=True)
+    if head_branch.returncode == 0 and head_branch.stdout.strip():
+        branch = head_branch.stdout.strip()
+        if branch != MAIN:
+            print(f"  拒绝在功能分支 {branch} 上提交真相层（{wt}），"
+                  f"改用独立 trunk worktree 或 sync_and_push_truth_state()")
+            return False
     # 判据必须包含未跟踪文件：新建的 `ops/truth/constraints.jsonl` 是未跟踪状态，
     # 用 `trunk_status`（--untracked-files=no）会把它看成「没有改动」，永远不进 git。
     pending = truth_pending_status(wt)
@@ -5501,30 +5513,39 @@ def _git_bounded(args, timeout: int, label: str = "", repo: Path | None = None):
         return 125, f"git {' '.join(args)} 起不来：{exc}"
 
 
-def _push_truth_state_locked() -> None:
-    """把主干工作树上「只有真相层提交」的提交推回 origin/main。
+def _push_truth_state_locked(source: Path | None = None) -> None:
+    """把 source 上「只有真相层提交」的提交推回 origin/main。
 
     远端前进不是终止条件：真相层是追加式 JSONL，先合并远端再推送；只有非真相文件冲突
     才放弃。这样「本地 inbox / 台账永远推不上 main」不会再成为暗坑。
+
+    `source` 默认是状态根。tick/intake 在功能分支上会传独立 trunk worktree，
+    绝不把功能分支 HEAD 当成真相源推上 main（2026-12-03 污染事故的修正）。
     """
+    source = source or REPO
     frc, fout = _git_bounded(["fetch", "origin", MAIN], 120)
     if frc != 0:
         print(f"  fetch origin/{MAIN} 失败：{fout.strip()[:200]}")
         return
-    if not _ensure_truth_baselines(REPO):
+    if not _ensure_truth_baselines(source):
         print("  × 稳定性基准保护失败，拒绝推送真相层")
         return
-    ahead = int(git("rev-list", "--count", f"origin/{MAIN}..HEAD") or 0)
+    ahead_out = proc_run(["git", "-C", str(source), "rev-list", "--count",
+                          f"origin/{MAIN}..HEAD"], capture_output=True, text=True)
+    ahead = int(ahead_out.stdout.strip() or 0) if ahead_out.returncode == 0 else 0
     if ahead == 0:
         return
-    if not trunk_head_is_truth_only(REPO, f"origin/{MAIN}"):
+    if not trunk_head_is_truth_only(source, f"origin/{MAIN}"):
         print(f"  主干工作树有 {ahead} 条提交但不是纯真相层提交，跳过自动推送（交给 land）")
         return
-    ff = proc_run(["git", "-C", str(REPO), "merge-base", "--is-ancestor",
+    ff = proc_run(["git", "-C", str(source), "merge-base", "--is-ancestor",
                          f"origin/{MAIN}", "HEAD"], capture_output=True, text=True)
     temp_root = None
-    push_repo = REPO
+    push_repo = source
     if ff.returncode != 0:
+        if source.resolve() != REPO.resolve():
+            print("  真相层临时主干相对 origin/main 已分叉，跳过本轮推送；下一拍重试")
+            return
         push_wt = _merge_truth_from_origin_in_clean_worktree()
         if push_wt is None:
             return
@@ -5554,6 +5575,67 @@ def _push_truth_state_locked() -> None:
         proc_run(["git", "-C", str(REPO), "update-ref",
                   f"refs/remotes/origin/{MAIN}", pushed_head], check=False)
     print(f"  真相层 {ahead} 条提交已推送 origin/{MAIN}")
+
+
+def _sync_truth_in_clean_trunk(reason: str) -> bool:
+    """在 origin/main 的临时 worktree 镜像状态根真相层并推送，不碰功能分支 HEAD。
+
+    状态根常驻在 `codex/*` 功能分支里；`tick` 直接在那儿 `sync_trunk_truth` 会生成
+    `chore(truth)` 提交，随后 `push_truth_state` 把功能分支当 main 推上去。这里改成
+    只把真相层文件镜像到从 `origin/main` 检出的临时 worktree，JSONL 仍按并集规则
+    合并，绝不删除已落盘记录（实测曾把 A-0387 从 acceptance.jsonl 删掉）。
+    返回是否真的推送了提交；调用方负责释放发布锁。
+    """
+    frc, fout = _git_bounded(["fetch", "origin", MAIN], 120)
+    if frc != 0:
+        print(f"  fetch origin/{MAIN} 失败：{fout.strip()[:200]}")
+        return False
+    if not _ensure_truth_baselines(REPO):
+        print("  × 稳定性基准保护失败，拒绝同步真相层")
+        return False
+    tmp_root = tempfile.mkdtemp(prefix="autopilot-truth-sync-")
+    wt = Path(tmp_root) / "trunk"
+    added = proc_run(["git", "-C", str(REPO), "worktree", "add", "-q", "--detach",
+                      str(wt), f"origin/{MAIN}"], capture_output=True, text=True)
+    if added.returncode != 0:
+        proc_run(["git", "-C", str(REPO), "worktree", "remove", "--force",
+                  str(wt)], capture_output=True, text=True)
+        shutil.rmtree(tmp_root, ignore_errors=True)
+        print(f"  × 无法创建真相同步临时主干："
+              f"{(added.stdout + added.stderr).strip()[:200]}")
+        return False
+    pushed = False
+    try:
+        _mirror_truth_into_trunk(wt)
+        if not sync_trunk_truth(wt, reason):
+            return False
+        before = git("-C", str(REPO), "rev-parse", f"origin/{MAIN}")
+        _push_truth_state_locked(wt)
+        after = git("-C", str(REPO), "rev-parse", f"origin/{MAIN}")
+        pushed = after != before
+        return pushed
+    finally:
+        proc_run(["git", "-C", str(REPO), "worktree", "remove", "--force",
+                  str(wt)], capture_output=True, text=True)
+        shutil.rmtree(tmp_root, ignore_errors=True)
+
+
+def sync_and_push_truth_state(reason: str) -> None:
+    """tick/intake 唯一的真相提交+推送入口；功能分支上绝不污染当前 HEAD。"""
+    head = proc_run(["git", "-C", str(REPO), "symbolic-ref", "-q", "--short",
+                     "HEAD"], capture_output=True, text=True)
+    branch = head.stdout.strip() if head.returncode == 0 else ""
+    if branch == MAIN:
+        sync_trunk_truth(REPO, reason)
+        push_truth_state()
+        return
+    if not _acquire_lock("truth-push"):
+        print("  已有 land/发布在推进，真相层推送推迟到下一拍")
+        return
+    try:
+        _sync_truth_in_clean_trunk(reason)
+    finally:
+        _release_lock()
 
 
 def push_truth_state() -> None:
@@ -6683,8 +6765,7 @@ def cmd_tick(args):
         print("  没有待执行分支，跳过")
 
     _stage(7, "commit + push truth state")
-    sync_trunk_truth(REPO, "sync from tick")
-    push_truth_state()
+    sync_and_push_truth_state("sync from tick")
     _stage(8, "what to do next")
     _truth("next")
 
