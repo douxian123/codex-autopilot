@@ -86,6 +86,25 @@ PANEL_ROWS = (
 SESSION_ONLY_OTHER_PROJECT = "系统在服务另一个项目，这个项目暂时不需要你操作"
 # 同一事实在首屏只说一次：alert 给完整结论，stage label 只给短状态。
 CURRENT_PROJECT_IDLE = "当前项目待命"
+CURRENT_PROJECT_PENDING = "当前项目有未决事项，常驻在服务另一个项目"
+
+# 常驻在服务另一个项目时，首屏提醒必须区分「当前项目真没事」和「有事但没人推」。
+# 后者绝不能说成「不需要你操作」——用户会因此以为 39 项已经闭环。
+OTHER_PROJECT_NO_PENDING_ACTION = SESSION_ONLY_OTHER_PROJECT
+
+
+def other_project_need_action(pending_count=0) -> str:
+    """常驻在服务别的项目时，按当前项目是否还有未决事项给人话提醒。"""
+    try:
+        n = int(pending_count or 0)
+    except (TypeError, ValueError):
+        n = 0
+    if n > 0:
+        return (
+            "系统在服务另一个项目；当前项目仍有 %d 项未决，不会自动推进。"
+            "需要你决定先签收/收口这些事项，还是受控换代并重绑守护；不会自动改绑定。"
+        ) % n
+    return OTHER_PROJECT_NO_PENDING_ACTION
 
 # 单个工作项走到哪。台账的 status 词形很杂（open/todo/doing/wip/blocked…），
 # 归一成这四个之后，面板和台账才说得上是同一件事。
@@ -156,7 +175,12 @@ def panel_stage(facts=None) -> dict:
             label = row["label"]
             if (row["stage"] in ("session_only", "daemon/problem")
                     and f.get("daemon_other_project")):
-                label = CURRENT_PROJECT_IDLE
+                try:
+                    pending = int(f.get("pending_count") or 0)
+                except (TypeError, ValueError):
+                    pending = 0
+                label = (CURRENT_PROJECT_PENDING if pending > 0
+                         else CURRENT_PROJECT_IDLE)
             return {"stage": row["stage"], "ui_state": row["ui_state"],
                     "label": label, "owner": row["owner"]}
     # PANEL_ROWS 末行恒真，走到这里说明表被改坏了；给一个安全结论而不是崩掉面板。
