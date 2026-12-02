@@ -1,6 +1,6 @@
 # 产品主线（自动综合，勿手改）
 
-> 生成时间 2026-12-03 00:26:11　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
+> 生成时间 2026-12-03 01:48:10　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
 > 产品方向以 `ops/truth/mainline.json` 为准（人拍板）；这一页是 Agent 从决策/进展/问题/验收里综合出来的现状。
 
 ## Codex 自动挡
@@ -72,8 +72,6 @@
 
 ## 关键验收证据（核对用，不替代 mainline.json）
 
-- `A-0310` [P1] codex/headless-browser-clone-fix-20261130 门禁预跑（未落盘）
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0311` [P1] codex/headless-browser-clone-fix-20261130 落盘验收
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0313` [P1] codex/selftest-land-budget-20261129b 门禁预跑（未落盘）
@@ -96,8 +94,13 @@
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0357` [P1] codex/gate-precheck-void-20261203 门禁预跑（未落盘）
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0371` [P1] codex/preacceptance-install-evidence-fixes-20261202 门禁预跑（未落盘）
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 
 ## 还差什么
+
+**bug（1 待处理）**
+- `L-0023` 安装期磁盘写入修复已在 main，但现场 release 0.6.0-preview.152 未换代，land 门禁仍 ENOSPC
 
 **gate（1 待处理）**
 - `L-0020` 按你推荐的来，这些肯定不是我发现、修好，然后我自己能用就好了。肯定是它作为一个完整的、能够对外发表的、能让普通人也用得明白的顺畅产品为标准。
@@ -350,11 +353,12 @@
 - `A-0323` [P1] codex/resolve-conflict-burden-refresh-20261201 落盘验收
 - `A-0324` [P1] codex/conflict-burden-refresh-20261201 落盘验收
 - `A-0357` [P1] codex/gate-precheck-void-20261203 门禁预跑（未落盘）
+- `A-0371` [P1] codex/preacceptance-install-evidence-fixes-20261202 门禁预跑（未落盘）
 
 ## 进度概览
 
 - 累计关闭问题：16 条
 - 累计落盘：161 条
-- 未决问题：2 条
-- 已验收：219 条
+- 未决问题：3 条
+- 已验收：220 条
 

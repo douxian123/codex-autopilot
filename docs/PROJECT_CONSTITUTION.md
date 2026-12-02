@@ -1,9 +1,9 @@
 # 项目宪法（自动投影，勿手改）
 
-> 生成时间 2026-12-02 20:19:43　·　由 `python3 ops/truthctl.py constitution` 从约束/候选/判断台账投影
+> 生成时间 2026-12-03 00:50:13　·　由 `python3 ops/truthctl.py constitution` 从约束/候选/判断台账投影
 > 只有人确认过的约束才生效；候选与驳回项保留原话供追溯，不自动参与执行。
 
-生效 4 · 待确认 13 · 已确认待落账 0 · 已驳回 0 · 判断逻辑 30
+生效 4 · 待确认 13 · 已确认待落账 0 · 已驳回 0 · 判断逻辑 31
 
 ## 一、生效约束
 
@@ -113,6 +113,8 @@
   - 为什么：2026-11-30 15:34 官方档 Not logged in、auth.json 不存在、1455 无监听，原生探针 connected=false/can_dispatch=false；codex app 无 profile 或 CODEX_HOME 参数。
 - **J-0034** [process] 冲突分支不能只看 ahead 行数；凡与 main 的 tree diff 出现大规模删除旧资产或覆盖较新 truth/resolve 快照，一律判为旧基线重复并保留不动，不能用 resolve/reset 清理带未提交产物的遗留 worktree。
   - 为什么：2026-11-30 16:15 对 9 条冲突分支复核：最轻分支的旧 resolve 快照会覆盖当前台账，guard/project-autonomy/prd/release 旧分支相对 main 分别有 3.9 万至 8.6 万行删除；这些是旧基线，不是待合入工程项。
+- **J-0035** [process] 有专门判据的验收项必须由独立证据入口落账；普通发布、版本一致性或工程测试即使全绿也不能反填通过，否则会把未验证项伪装成闭环。
+  - 为什么：本轮 DEP-004 从 unknown 推进到 pass 靠的是临时现场真装真回滚与回滚后入口健康探针，而不是 product_eval 五条判据；反填尝试曾被采集器单测正确拒绝。
 
 ## 六、未接线与缺口
 
