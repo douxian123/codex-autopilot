@@ -4615,5 +4615,31 @@
    "docs/PRODUCT_CONTRACT.md"
   ],
   "unresolved_marker_files": []
+ },
+ "codex/converge-d6c50f03d9@79f7ac3fa5b7a24f46481238aef7cb6343e0496f@bb44e6fc5097ca4fba378e0d4a2f6736838aecce": {
+  "conflict_files": [
+   "docs/PREVIEW.md",
+   "docs/PRODUCT_MAINLINE.md",
+   "docs/PROJECT_CONSTITUTION.md",
+   "docs/PROJECT_STATUS.md",
+   "ops/experience_evidence.py",
+   "ops/panel_logic_check.py",
+   "ops/panel_render_check.py",
+   "ops/selftest.py",
+   "ops/tasks/conflict_burden.json",
+   "ops/tasks/context_probe_cache.json",
+   "ops/tasks/diff_probe_cache.json",
+   "ops/tasks/resolve.json",
+   "ops/truth/product_state.json",
+   "ops/truth/project_folders.json",
+   "plugin/.codex-plugin/plugin.json"
+  ],
+  "unresolved_marker_files": []
+ },
+ "codex/converge-d218251f8b@c35fff1b4e295690f07f00f14ac503adf36e7696@bb44e6fc5097ca4fba378e0d4a2f6736838aecce": {
+  "conflict_files": [
+   "docs/PRODUCT_CONTRACT.md"
+  ],
+  "unresolved_marker_files": []
  }
 }
