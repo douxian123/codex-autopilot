@@ -147,8 +147,17 @@ def evaluate_item(spec: dict[str, Any], row: dict[str, Any] | None,
         elif not version_match:
             gaps.append("version_mismatch")
         reason = f"not_applicable 必须提供理由、证据和版本：{', '.join(gaps)}"
+        missing = sorted(set(gaps))
     elif state == "pass" and (missing or not version_ok or not version_match or fixture_only):
         state = "unknown"
+        gaps = list(missing)
+        if not version_ok:
+            gaps.append("version")
+        elif not version_match:
+            gaps.append("version_mismatch")
+        if fixture_only:
+            gaps.append("fixture_only")
+        missing = sorted(set(gaps))
         if not version_match:
             reason = reason or f"证据版本 {actual_version or '空'} 与当前验收版本 {expected} 不一致"
         else:
@@ -164,5 +173,6 @@ def evaluate_item(spec: dict[str, Any], row: dict[str, Any] | None,
         "evidence_required": list(spec["evidence_required"]), "evidence": evidence,
         "missing_evidence": missing, "reason": reason or str(row.get("summary") or ""),
         "version": actual_version,
+        "version_match": version_match,
         "source": spec["source"],
     }
