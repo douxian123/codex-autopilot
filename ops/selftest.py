@@ -186,6 +186,7 @@ def main():
             "test-experience-contract.py",
             "test-experience-contract-gate.py",
             "test-gate-experience-base.py",
+            "test-gate-failed-precheck-void.py",
             "test-panel-renderer-contract.py",
             "test-panel-render-snapshot-retry.py",
             "test-panel-shot-timeout.py",
