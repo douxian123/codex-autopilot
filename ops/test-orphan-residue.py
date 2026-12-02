@@ -73,12 +73,12 @@ def main():
 
     # 2. One authored file anywhere -> refuse. This is the assertion that keeps
     #    the reaper from becoming a data-loss tool.
-    for label, files in {
+    for index, (label, files) in enumerate({
         "根下有个源码文件": {"src/main.ts": "export const x = 1;"},
         "缓存旁边有人写的说明": {"node_modules/.vite/x/package.json": "{}", "NOTES.md": "重要"},
         "深层有个未跟踪的台账": {"data/ledger.jsonl": "{}"},
-    }.items():
-        d = base / f"kg-refuse-{abs(hash(label)) % 10000}"
+    }.items(), start=1):
+        d = base / f"kg-refuse-{index}"
         make(d, files)
         age(d, 48)
         check(f"含人工内容不回收（{label}）", g.orphan_residue(d).get("ok") is False,
