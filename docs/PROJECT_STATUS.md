@@ -1,6 +1,6 @@
 # 项目状态（自动生成，勿手改）
 
-> 生成时间 2026-12-03 00:24:51　·　由 `python3 ops/truthctl.py` 从 `ops/truth/` 生成　·　改状态请改台账，不要改本文件。
+> 生成时间 2026-12-03 00:30:55　·　由 `python3 ops/truthctl.py` 从 `ops/truth/` 生成　·　改状态请改台账，不要改本文件。
 
 ## 一、产品主线
 
@@ -82,7 +82,7 @@
   - 3) 看侧栏首屏是否显示「正文没读到，不能判断身份」且提问范围不为「鲁豫」
   - 4) 刷新侧栏后状态仍在。
 
-**已机器验收（218）**
+**已机器验收（219）**
 - `A-0002` [P1] codex/pm-truth-closure-20261118 门禁预跑（未落盘）
 - `A-0003` [P1] codex/pm-truth-closure-20261118 门禁预跑（未落盘）
 - `A-0004` [P1] codex/truth-close-pm-truth-closure-20261118 门禁预跑（未落盘）
@@ -301,6 +301,7 @@
 - `A-0322` [P1] codex/panel-shot-timeout-20261201 落盘验收
 - `A-0323` [P1] codex/resolve-conflict-burden-refresh-20261201 落盘验收
 - `A-0324` [P1] codex/conflict-burden-refresh-20261201 落盘验收
+- `A-0357` [P1] codex/gate-precheck-void-20261203 门禁预跑（未落盘）
 
 ## 六、决策记录
 
