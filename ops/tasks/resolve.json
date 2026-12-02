@@ -439,7 +439,23 @@
    "updated": "2026-12-03 02:41:21",
    "status": "abandoned",
    "reason": "对象级核对：ops/truth 5 个 JSONL 中旧分支独有行均为 0；ops/project_autonomy.py 与 origin/main 无差异，README/plugin 文档、central_daemon.py/central_mcp.py/selftest.py/panel.html 中的项目自主运行实现均已在当前 main；冲突来自旧快照。源分支保留。"
+  },
+  {
+   "slug": "preserve-remote-main-dirty-20261128",
+   "branch": "codex/preserve-remote-main-dirty-20261128",
+   "base_main": "38b2cdae38969d0b1754f29cda059f1489f8a258",
+   "source_head": "1e575f0db6ee887ec677bebb17e4370c8731c444",
+   "source_commits": [
+    "1e575f0db6ee887ec677bebb17e4370c8731c444"
+   ],
+   "conflict_files": [],
+   "unresolved_files": [],
+   "auto_resolved_jsonl": [],
+   "created": "2026-12-03 02:49:15",
+   "updated": "2026-12-03 02:49:15",
+   "status": "abandoned",
+   "reason": "整支合并会删除当前 38 个文件、修改 81 个文件并产生 17 个冲突，属于 2026-11-28 被占用 main 的旧快照；逐对象核对：唯一新增文件 ops/disk_reap.py.pre-compact-lock-20261125-094147 已按原 sha ec694a1e 抢救到本裁决分支，ledger 中看似独有的 8 条 open 旧行最终状态与当前 main 一致（L-0001..L-0006/L-0013/L-0014 SAME_LAST True）。源分支保留，不整支合并。"
   }
  ],
- "updated": "2026-12-03 02:41:21"
+ "updated": "2026-12-03 02:49:15"
 }
