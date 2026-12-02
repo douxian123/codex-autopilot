@@ -783,10 +783,10 @@ def _blob_lines(ref, path):
     return _BLOB_LINES_CACHE[key]
 
 
-def already_superseded():
-    """真相台账里已经标成 superseded 的泳道，避免重复归档。"""
+def _superseded_truth_records() -> dict:
+    """真相台账里已标 superseded 的泳道 → 原始记录（保留 commit/理由）。"""
     path = REPO / "ops" / "truth" / "progress.jsonl"
-    done = set()
+    out = {}
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             try:
@@ -794,8 +794,99 @@ def already_superseded():
             except Exception:
                 continue
             if rec.get("status") == "superseded" and rec.get("lane"):
-                done.add(rec["lane"])
-    return done
+                out[rec["lane"]] = rec
+    return out
+
+
+def already_superseded():
+    """真相台账里已经标成 superseded 的泳道，避免重复归档。"""
+    return set(_superseded_truth_records())
+
+
+def _superseded_resolve_records() -> dict:
+    """真相台账里已归档的源分支 → superseded 记录。
+
+    `scan()` 早就用 `already_superseded()` 把这类分支隐藏起来，但
+    `resolve --list` / `--finish` 只看 `resolve.json`：旧守护写下的
+    `needs_agent` 因此会让同一条已经归档的污染分支反复复活。这里把真相层
+    的终态投影给冲突任务入口，不改写源分支，也不删 worktree。
+    """
+    return {lane: rec for lane, rec in _superseded_truth_records().items()
+            if lane.startswith(BRANCH_PREFIX)}
+
+
+def _superseded_resolve_record_for_branch(branch: str, head: str = "",
+                                          source_commits: list | None = None) -> dict | None:
+    """找到适用于该分支当前 head 的 superseded 记录。
+
+    分支在归档后又有了新提交时，旧记录不再适用；不能把新工作也吞掉。
+    """
+    rec = _superseded_resolve_records().get(branch)
+    if not rec:
+        return None
+    commit = str(rec.get("commit") or "")
+    # 当前 head 是唯一有效判据。source_commits 是旧任务快照，里面当然还含
+    # 归档时的 commit；把它并进候选会让「归档后又新增提交」继续被旧裁决吞掉。
+    current = str(head) if head else ""
+    if not current:
+        commits = [str(c) for c in (source_commits or []) if c]
+        current = commits[0] if commits else ""
+    if commit and current and commit != current:
+        return None
+    return rec
+
+
+def _superseded_task_record(task: dict) -> dict | None:
+    branch = task.get("branch") if isinstance(task, dict) else None
+    if not branch:
+        return None
+    commits = list(task.get("source_commits") or [])
+    if task.get("source_head"):
+        commits.append(task["source_head"])
+    # 归档只覆盖当时的 head；分支后来又有新提交时必须重新裁决，不能吞掉新工作。
+    head = git("rev-parse", "--verify", branch) or ""
+    return _superseded_resolve_record_for_branch(
+        branch, head, commits)
+
+
+def _synthetic_superseded_task(branch: str, rec: dict, slug: str = "") -> dict:
+    """给已归档分支一个只读终态，供 `resolve --list` 展示与判定使用。"""
+    return {
+        "slug": slug or _resolve_slug(branch),
+        "branch": branch,
+        "status": "superseded",
+        "superseded_commit": rec.get("commit") or "",
+        "superseded_summary": rec.get("summary") or "",
+        "updated": str(rec.get("ts") or ""),
+    }
+
+
+def _project_superseded_resolve_task(task: dict) -> dict:
+    """把真相层已 superseded 的任务投影成终态，不改写源分支/worktree。"""
+    if not isinstance(task, dict):
+        return task
+    if task.get("status") not in ("needs_agent", "gate_fail", "waiting_human"):
+        return task
+    rec = _superseded_task_record(task)
+    if not rec:
+        return task
+    out = dict(task)
+    out["status"] = "superseded"
+    out["superseded_commit"] = rec.get("commit") or ""
+    out["superseded_summary"] = rec.get("summary") or ""
+    out["updated"] = max(str(task.get("updated") or ""),
+                         str(rec.get("ts") or ""))
+    return out
+
+
+def _superseded_record_blocks_branch(branch: str) -> dict | None:
+    """显式拆解入口也要认真相层归档；分支有新提交时不误伤。"""
+    rec = _superseded_resolve_records().get(branch)
+    if not rec:
+        return None
+    head = git("rev-parse", "--verify", branch) or ""
+    commits = [c for c in git("rev-list", f"{MAIN}..{branch}").splitlines() if c]
+    return _superseded_resolve_record_for_branch(branch, head, commits)
 
 
 def cached_conflict_branches():
@@ -3834,7 +3925,7 @@ def _mark_resolve_landed_in_file(path: Path, branch: str, commit: str) -> bool:
     """把一个 resolve 任务标记成 landed；只改同一任务的一条当前记录。
 
     返回是否真的改动，供调用方决定是否把 `ops/tasks/resolve.json` 一起暂存。
-    已裁决（landed/abandoned）的记录不再改写，避免重复 land 把理由冲掉。
+    已裁决（landed/abandoned/superseded）的记录不再改写，避免重复 land 把理由冲掉。
     """
     if not path.exists():
         return False
@@ -3852,7 +3943,7 @@ def _mark_resolve_landed_in_file(path: Path, branch: str, commit: str) -> bool:
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
     changed = False
     for rec in matched:
-        if rec.get("status") in ("landed", "abandoned"):
+        if rec.get("status") in ("landed", "abandoned", "superseded"):
             continue
         rec["status"] = "landed"
         rec["updated"] = stamp
@@ -5652,12 +5743,12 @@ def push_truth_state() -> None:
 def _resolve_record_rank(task: dict) -> tuple:
     """同一冲突任务多行并存时，选真正代表当前状态的记录。
 
-    landed/abandoned 是已裁决终态，必须压过早期 needs_agent/gate_fail；同优先级
-    再比 updated，最后用完整内容做确定性 tie-break。真相层并集保留历史行时，
+    landed/abandoned/superseded 是已裁决终态，必须压过早期 needs_agent/gate_fail；
+    同优先级再比 updated，最后用完整内容做确定性 tie-break。真相层并集保留历史行时，
     读取层归一化能让队列、派活和收口都看到同一份当前状态。
     """
     status = task.get("status")
-    settled = 1 if status in ("landed", "abandoned") else 0
+    settled = 1 if status in ("landed", "abandoned", "superseded") else 0
     updated = str(task.get("updated") or "")
     content = json.dumps(task, ensure_ascii=False, sort_keys=True)
     return (settled, updated, content)
@@ -5705,6 +5796,7 @@ def load_resolve() -> dict:
     if not isinstance(data, dict):
         return {"tasks": []}
     data["tasks"] = _dedupe_resolve_tasks(data.get("tasks"))
+    data["tasks"] = [_project_superseded_resolve_task(t) for t in data["tasks"]]
     return data
 
 
@@ -5737,14 +5829,14 @@ def _open_resolve_sources() -> set:
 
 
 def _decided_resolve_branches() -> set:
-    """已经给出结论（落盘 landed 或明确放弃 abandoned）的源分支集合。
+    """已经给出结论（landed / abandoned / superseded）的源分支集合。
 
     `abandoned` 也落进这个集合，是为了让「放弃」这个决定留痕：否则守护进程下一轮
     又把它当成候选捡回来重拆，`resolve --list` 里会反复冒出同一条已裁决的分支。
     人工想重拆时仍然可以显式 `kgctl resolve codex/<分支> --go`，自动拆解不再自动回头。
     """
     return {t.get("branch") for t in load_resolve().get("tasks", [])
-            if t.get("status") in ("landed", "abandoned") and t.get("branch")}
+            if t.get("status") in ("landed", "abandoned", "superseded") and t.get("branch")}
 
 
 def _committed_settled_resolve_record(branch: str, slug: str) -> dict | None:
@@ -5763,7 +5855,7 @@ def _committed_settled_resolve_record(branch: str, slug: str) -> dict | None:
     if not isinstance(data, dict):
         return None
     for task in _dedupe_resolve_tasks(data.get("tasks")):
-        if task.get("status") not in ("landed", "abandoned"):
+        if task.get("status") not in ("landed", "abandoned", "superseded"):
             continue
         if branch in (task.get("branch"), task.get("resolve_branch")):
             return task
@@ -5773,14 +5865,16 @@ def _committed_settled_resolve_record(branch: str, slug: str) -> dict | None:
 
 
 def _open_resolve_tasks() -> list:
-    """还没收口的冲突任务（needs_agent / gate_fail / waiting_human），已收口的旧记录不算。
+    """还没收口的冲突任务（needs_agent / gate_fail / waiting_human），终态旧记录不算。
 
     早期留下的 needs_agent 记录会和后来的 landed/abandoned 并存，不去重就会把
     已经收口的分支一直报成「待解」——`--status` 与 `--list` 必须用同一套口径。
     """
     tasks = load_resolve().get("tasks", [])
-    settled = {t.get("slug") for t in tasks if t.get("status") in ("landed", "abandoned")}
-    settled |= {t.get("branch") for t in tasks if t.get("status") in ("landed", "abandoned")}
+    settled = {t.get("slug") for t in tasks
+               if t.get("status") in ("landed", "abandoned", "superseded")}
+    settled |= {t.get("branch") for t in tasks
+                if t.get("status") in ("landed", "abandoned", "superseded")}
     return [t for t in tasks
             if t.get("status") in ("needs_agent", "gate_fail", "waiting_human")
             and t.get("slug") not in settled and t.get("branch") not in settled]
@@ -5788,12 +5882,23 @@ def _open_resolve_tasks() -> list:
 
 def _find_resolve_task(target: str):
     tasks = load_resolve().get("tasks", [])
-    settled = {t.get("slug") for t in tasks if t.get("status") in ("landed", "abandoned")}
-    settled |= {t.get("branch") for t in tasks if t.get("status") in ("landed", "abandoned")}
+    settled = {t.get("slug") for t in tasks
+               if t.get("status") in ("landed", "abandoned", "superseded")}
+    settled |= {t.get("branch") for t in tasks
+                if t.get("status") in ("landed", "abandoned", "superseded")}
     for t in tasks:
         if t.get("status") not in ("needs_agent", "gate_fail", "waiting_human"):
             continue
         if t.get("slug") in settled or t.get("branch") in settled:
+            continue
+        if target in (t.get("slug"), t.get("branch"), t.get("resolve_branch")):
+            return t
+    return None
+
+
+def _find_superseded_resolve_task(target: str) -> dict | None:
+    for t in load_resolve().get("tasks", []):
+        if t.get("status") != "superseded":
             continue
         if target in (t.get("slug"), t.get("branch"), t.get("resolve_branch")):
             return t
@@ -5984,6 +6089,13 @@ def _resolve_prepare(args) -> None:
         if branch in _landed_resolve_branches():
             print(f"{branch} 已经 resolve 落盘过（见 ops/tasks/resolve.json），不重复拆。")
             return
+        archived = _superseded_record_blocks_branch(branch)
+        if archived:
+            print(f"× {branch} 已在真相层归档为 superseded（{archived.get('commit') or 'commit 未记录'}），禁止重开。")
+            if archived.get("summary"):
+                print(f"  理由：{archived['summary']}")
+            print(f"RESOLVE_RESULT branch={branch} outcome=settled")
+            return
         burden = conflict_burden(branch)
         nf, nl = unlanded_diff_size(branch)
         if burden == 0:
@@ -6138,6 +6250,14 @@ def _resolve_prepare(args) -> None:
 def _resolve_finish(target: str, go: bool) -> None:
     rec = _find_resolve_task(target)
     if not rec:
+        archived = _find_superseded_resolve_task(target)
+        if archived:
+            print(f"× {archived.get('branch') or target} 已在真相层归档为 superseded"
+                  f"（{archived.get('superseded_commit') or 'commit 未记录'}），"
+                  "禁止 finish/落盘。")
+            if archived.get("superseded_summary"):
+                print(f"  理由：{archived['superseded_summary']}")
+            return
         raise KgctlError(f"找不到进行中的 resolve 任务：{target}（用 kgctl resolve --list 看）")
     wt = Path(rec["worktree"])
     resolve_branch = rec["resolve_branch"]
@@ -6170,6 +6290,11 @@ def _resolve_finish(target: str, go: bool) -> None:
 def _resolve_abandon(target: str, go: bool, reason: str = "") -> None:
     rec = _find_resolve_task(target)
     if not rec:
+        archived = _find_superseded_resolve_task(target)
+        if archived:
+            print(f"× {archived.get('branch') or target} 已在真相层归档为 superseded，"
+                  "源分支保持不动，不再重复裁决。")
+            return
         # 没有 open 任务也要能留痕放弃。冲突队列里真正解不动的是「超体量」分支：
         # 它们在 `resolve --go` 的闸门处（未落改动 > RESOLVE_MAX_LINES）就被拒绝，
         # 永远拿不到一条 open 记录，而「这条不该合」依然是必须写下来的决定——否则
@@ -6235,6 +6360,7 @@ def _resolve_list() -> None:
     tasks = load_resolve().get("tasks", [])
     open_tasks = _open_resolve_tasks()
     done = [t for t in tasks if t.get("status") == "landed"]
+    archived = [t for t in tasks if t.get("status") == "superseded"]
     print("=== 冲突执行任务 ===")
     if not open_tasks:
         print("  没有进行中的任务。用 kgctl resolve --auto --go 把一条冲突分支拆成单个任务。")
@@ -6245,6 +6371,8 @@ def _resolve_list() -> None:
         print(f"       待解 {len(uf)} 个：{', '.join(uf[:5])}{' ...' if len(uf) > 5 else ''}")
     if done:
         print(f"  （已落盘 {len(done)} 个：{', '.join(t.get('slug', '') for t in done[:6])}）")
+    if archived:
+        print(f"  （已归档/裁决 {len(archived)} 个：{', '.join(t.get('slug', '') for t in archived[:6])}）")
 
 
 def cmd_resolve(args) -> None:

@@ -202,6 +202,51 @@ def main() -> int:
         assert restored == expected, restored
         assert (repo / "ops" / "tasks" / "resolve.json").read_bytes() != current
 
+    # 真相层已 superseded 的分支：resolve.json 里的旧 needs_agent 必须投影成终态，
+    # 不能让同一条污染分支在 resolve --list / --finish 里反复复活。
+    with tempfile.TemporaryDirectory(prefix="kg-resolve-superseded-") as tmp:
+        root = Path(tmp)
+        repo = seed_repo(
+            root / "state",
+            [task("archived", "needs_agent", "2026-12-03 04:16:47")],
+            "2026-12-03 04:16:47",
+        )
+        old_head = git(repo, "rev-parse", "HEAD").stdout.strip()
+        git(repo, "branch", "codex/archived")
+        archived = dict(task("archived", "needs_agent", "2026-12-03 04:16:47"))
+        archived["source_head"] = old_head
+        archived["source_commits"] = [old_head]
+        archived["resolve_branch"] = "codex/resolve-archived"
+        (repo / "ops" / "tasks" / "resolve.json").write_text(
+            resolve_doc([archived], "2026-12-03 04:16:47"), encoding="utf-8")
+        (repo / "ops" / "truth" / "progress.jsonl").write_text(
+            json.dumps({
+                "id": "P-0330",
+                "ts": "2026-12-03 04:14:19",
+                "type": "progress",
+                "status": "superseded",
+                "lane": "codex/archived",
+                "commit": old_head,
+                "summary": "旧 tick 污染快照归档（不得落盘）",
+            }, ensure_ascii=False) + "\n", encoding="utf-8")
+
+        kg = load_kgctl(repo, root / "truth-ids")
+        assert kg._superseded_record_blocks_branch("codex/archived"), "归档记录应命中"
+        loaded = states(kg.load_resolve())
+        assert loaded == {"archived": "superseded"}, loaded
+        assert kg._open_resolve_tasks() == [], kg._open_resolve_tasks()
+        assert kg._find_resolve_task("codex/archived") is None
+        found = kg._find_superseded_resolve_task("codex/archived")
+        assert found and found["status"] == "superseded", found
+
+        # 归档后又新增提交：旧归档不能吞掉新工作，任务仍保持 needs_agent。
+        git(repo, "checkout", "-q", "codex/archived")
+        (repo / "new-work.txt").write_text("new\n", encoding="utf-8")
+        git(repo, "add", "new-work.txt")
+        git(repo, "commit", "-q", "-m", "new work after supersede")
+        assert kg._superseded_record_blocks_branch("codex/archived") is None
+        assert states(kg.load_resolve()) == {"archived": "needs_agent"}
+
     print("test-resolve-truth-baseline: ok")
     return 0
 
