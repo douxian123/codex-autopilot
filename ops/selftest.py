@@ -5633,9 +5633,11 @@ def test_parallel_exec_slots():
                 assert all(j["proc"].poll() is None
                            for j in workers["exec_jobs"].values()), workers
                 release.touch()
-                # 落盘是串行的：10 个 worker 在完整门禁套件里会争抢 git/CPU，
-                # 固定 15 秒只够 landed 3~6 个。这里按槽位数给有界预算，
-                # 仍要求全部 landed 且没有残留 jobs，不放宽任何结果断言。
+                # 落盘是串行的：每个 worker 都要单独跑一次 kgctl land，
+                # 完整门禁套件下 10 个槽位会彼此争抢 git/CPU。固定 15 秒
+                # 在单独跑时够用，在完整套件里只 landed 6/10，属于夹具
+                # 预算不足，不是并发或落盘断言失效。按槽位数给有界预算，
+                # 仍然要求全部 landed 且没有残留 jobs。
                 land_budget = max(15, slots * 8)
                 deadline = _time.time() + land_budget
                 landed = []

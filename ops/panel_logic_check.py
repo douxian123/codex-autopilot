@@ -677,10 +677,11 @@ def main(argv):
             # 有待人工验收项时，首屏状态会叠加「等你验收」（见下方 review 分支），
             # 这里只校验控制层允许的开启语义；lifecycle=draining 或用户暂停时用
             # 面板统一的「已暂停」，没有暂停且没有 exec/doing 时必须诚实显示待命。
+            # 保留人工验收、异常与卡点的优先级阶梯，不能因为生命周期分支把它们吞掉。
             lifecycle = str(payload.get("lifecycle") or "")
             if payload.get("enabled") is False:
                 state_base = "已关闭"
-            elif payload.get("paused"):
+            elif lifecycle == "draining" or payload.get("paused"):
                 state_base = "已暂停"
             elif payload.get("error"):
                 state_base = "异常"
