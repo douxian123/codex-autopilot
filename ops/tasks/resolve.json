@@ -363,7 +363,29 @@
    "auto_resolved_jsonl": [],
    "status": "abandoned",
    "reason": "废弃提交 18c824b 被守护误收养；正确修复 a7be9f2ac 已落盘 24f8bdbdd"
+  },
+  {
+   "slug": "guard-release-version-20261119",
+   "branch": "codex/guard-release-version-20261119",
+   "base_main": "060d38d08cf39ce8ee655885c07c16b6a01c3ba7",
+   "source_head": "9994dede77319360645bb7307f8d192d32fc7e69",
+   "source_commits": [
+    "9994dede77319360645bb7307f8d192d32fc7e69",
+    "c590243247f13115bf9ca7da224d6a4fc89c4e84",
+    "6d52fbe79b149e36f6859a93248aea5fdd59dc74"
+   ],
+   "conflict_files": [
+    "docs/PRODUCT_MAINLINE.md"
+   ],
+   "unresolved_files": [
+    "docs/PRODUCT_MAINLINE.md"
+   ],
+   "auto_resolved_jsonl": [],
+   "created": "2026-12-03 02:24:45",
+   "updated": "2026-12-03 02:24:45",
+   "status": "abandoned",
+   "reason": "对象级比对：acceptance.jsonl/progress.jsonl/ledger.jsonl 中旧分支独有行均为 0，A-0093/P-0101/P-0114 已逐行存在于 origin/main；唯一差异是 2026-11-19 的过期 PRODUCT_MAINLINE 快照，合并会回退当前主线。源分支保留。"
   }
  ],
- "updated": "2026-12-03 01:32:07"
+ "updated": "2026-12-03 02:24:45"
 }
