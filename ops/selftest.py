@@ -6769,6 +6769,36 @@ def test_resolve_waiting_human_hold_survives_dispatch():
     print("selftest ok: 人工验收未签的 resolve 停在 waiting_human，不再空转重试。")
 
 
+def test_resolve_waiting_human_is_never_auto_dispatched():
+    """waiting_human 是人工闸口，不是「派给另一个 worker 再试一次」。"""
+    import importlib
+    import sys
+    from pathlib import Path
+    from unittest import mock
+
+    ops = Path(__file__).resolve().parent
+    if str(ops) not in sys.path:
+        sys.path.insert(0, str(ops))
+    import central_daemon
+    importlib.reload(central_daemon)
+
+    item = {"id": "resolve:human-held", "slug": "human-held", "kind": "resolve"}
+    with mock.patch.object(central_daemon, "_resolve_task",
+                           return_value={"status": "waiting_human"}):
+        assert central_daemon._resolve_auto_allowed(item) is False
+
+    # blocked_reason 是兼容旧台账的第二道闸；只靠它会在状态遗漏时失效。
+    with mock.patch.object(central_daemon, "_resolve_task",
+                           return_value={"status": "needs_agent",
+                                         "blocked_reason": "do NOT auto-resolve"}):
+        assert central_daemon._resolve_auto_allowed(item) is False
+
+    with mock.patch.object(central_daemon, "_resolve_task",
+                           return_value={"status": "needs_agent"}):
+        assert central_daemon._resolve_auto_allowed(item) is True
+    print("selftest ok: waiting_human 状态直接禁止自动派活，不再把人工闸口当可重试任务。")
+
+
 def test_resolve_candidate_scan_skips_marker_grep():
     """Finding conflict candidates must not run marker greps on unrelated CLEAN branches."""
     import importlib
@@ -9317,6 +9347,7 @@ if __name__ == "__main__":
     test_convergence_adopts_unregistered_worktree()
     test_conflict_decision_hold_survives_existing_markers()
     test_resolve_waiting_human_hold_survives_dispatch()
+    test_resolve_waiting_human_is_never_auto_dispatched()
     test_prune_keeps_open_resolve_hold()
     test_reset_trunk_truth_conflict()
     run([sys.executable, str(OPS / "test-push-remote-truth-conflict.py")],
