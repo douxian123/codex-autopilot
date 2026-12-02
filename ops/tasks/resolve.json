@@ -455,7 +455,23 @@
    "updated": "2026-12-03 02:49:15",
    "status": "abandoned",
    "reason": "整支合并会删除当前 38 个文件、修改 81 个文件并产生 17 个冲突，属于 2026-11-28 被占用 main 的旧快照；逐对象核对：唯一新增文件 ops/disk_reap.py.pre-compact-lock-20261125-094147 已按原 sha ec694a1e 抢救到本裁决分支，ledger 中看似独有的 8 条 open 旧行最终状态与当前 main 一致（L-0001..L-0006/L-0013/L-0014 SAME_LAST True）。源分支保留，不整支合并。"
+  },
+  {
+   "slug": "project-autonomy-main-port-20261121",
+   "branch": "codex/project-autonomy-main-port-20261121",
+   "base_main": "29d635cae112f87e84a7e4355c11216bd7ab54f8",
+   "source_head": "f15299e6ee5ac4371fcdfc9f0f9ad1b3266fab8f",
+   "source_commits": [
+    "f15299e6ee5ac4371fcdfc9f0f9ad1b3266fab8f"
+   ],
+   "conflict_files": [],
+   "unresolved_files": [],
+   "auto_resolved_jsonl": [],
+   "created": "2026-12-03 02:56:29",
+   "updated": "2026-12-03 02:56:29",
+   "status": "abandoned",
+   "reason": "对象级核对：该分支宣称的 984 行新增中，docs/DYNAMIC_ACCEPTANCE_SCOPE.md 与 ops/test-generate-acceptance-scope-tool.py 在 origin/main 为同一 blob，acceptance_evidence/dynamic_acceptance_scope/pre_acceptance/central_mcp 及配套测试在当前 main 已有更新更完整的实现；最后一条 fix(snapshot): archive unique history before pruning 的关键 coverage_index 与“候选快照不能靠自身副本证明已覆盖而丢掉独有历史”回归断言已在当前 main（ops/guards/snapshot_prune.py:125、ops/test-snapshot-clone-prune.py:247/298）。CC-0007/CC-0008 分支文本是旧候选，当前 main 已更新为状态根与守护根因。A-0164/A-0165 已 verified，P-0188 记录该分支早先已 landed @ 51a8d2a7ff。合并会回退候选台账与插件版本，源分支保留，不整支合并。"
   }
  ],
- "updated": "2026-12-03 02:49:15"
+ "updated": "2026-12-03 02:56:29"
 }
