@@ -2195,6 +2195,23 @@ def _daemon_liveness_action(daemon_enabled=True):
         return None, None, None
 
 
+def _daemon_other_project_need_action(pending_count=0):
+    """常驻在服务别的项目时，首屏提醒按当前项目是否有未决事项分流。"""
+    try:
+        import stage_table
+        return stage_table.other_project_need_action(pending_count)
+    except Exception:
+        try:
+            n = int(pending_count or 0)
+        except (TypeError, ValueError):
+            n = 0
+        if n > 0:
+            return ("系统在服务另一个项目；当前项目仍有 %d 项未决，不会自动推进。"
+                    "需要你决定先签收/收口这些事项，还是受控换代并重绑守护；"
+                    "不会自动改绑定。" % n)
+        return "系统在服务另一个项目，这个项目暂时不需要你操作。"
+
+
 def _ledger_count():
     """唯一入口累计收到多少条反馈：项目真相层里 ledger 的行数（只读、秒级）。"""
     repo = os.environ.get("KG_REPO")
@@ -3369,6 +3386,10 @@ def _status_payload(fast=True):
                      "reason": "项目运行状态读取失败：%s" % exc}
 
     exec_now = _running_exec() if live else None
+    work_rows = _work_rows(Path(current_project).name)
+    # 守护在服务别的项目时，「当前项目有没有未决事项」决定能不能说「待命」。
+    # work_rows 已把 ledger 未决项和等待人签收的验收项合成一份，不另造第二套计数。
+    pending_count = len(work_rows)
 
     # 「现在处在哪一步」只由 stage_table 里那一张 first-match-wins 表说了算。
     # 面板的 body.s-*、state_label、四个计数格子全部来自这一次判定；CLI / doctor
@@ -3401,6 +3422,7 @@ def _status_payload(fast=True):
         "daemon_other_project": bool(
             job_running and daemon_project and daemon_project != current_project),
         "daemon_problem": bool(daemon_problem),
+        "pending_count": pending_count,
         "queued_count": (1 if (summary.get("clean") or summary.get("merged")) else 0),
     })
     state_key, state_label = stage["ui_state"], stage["label"]
@@ -3449,8 +3471,12 @@ def _status_payload(fast=True):
         doing = f"正在处理 {len(rtasks)} 条冲突，拆成可执行任务后逐条收口"
         why = "冲突不丢给你逐条裁决，先自动拆成任务，解完再走同一道门禁"
     elif job_running and daemon_project and daemon_project != current_project:
-        doing = "当前项目待命"
-        why = "另一个项目正在推进；完整说明见最上方的提醒。"
+        if pending_count:
+            doing = "当前项目有 %d 项未决，常驻在服务另一个项目" % pending_count
+            why = "当前项目的未决事项不会自动推进；完整说明见最上方的提醒。"
+        else:
+            doing = "当前项目待命"
+            why = "另一个项目正在推进；完整说明见最上方的提醒。"
     else:
         doing = "已检查一轮，当前没有能安全自动合入的分支"
         why = "和 main 冲突的、或门禁没过的，不会被自动合，等你处理"
@@ -3469,7 +3495,10 @@ def _status_payload(fast=True):
         # 常驻静默死亡排最前：开关全绿而进程不在，自动挡一步都不会自己走。
         # 它必须盖过「等验收」这类正常待办——那些事项在「需要你介入」卡里仍然列着，
         # 但用户首先该知道的是「自动」这部分根本没在跑。
-        need_action = daemon_headline or daemon_problem
+        if job_running and daemon_project and daemon_project != current_project:
+            need_action = _daemon_other_project_need_action(pending_count)
+        else:
+            need_action = daemon_headline or daemon_problem
         need_action_detail = daemon_detail or daemon_problem
     elif failures:
         need_action = f"需要你拍板：{failures[0]['target']}（{failures[0]['kind']}）"
@@ -3623,9 +3652,12 @@ def _status_payload(fast=True):
         "stage": stage["stage"],
         "stage_owner": stage["owner"],
         "counts": counts,
+        # 未决事项数来自同一份 work_rows；常驻在服务别的 project 时用它区分
+        # 「当前项目真的没事」和「有事但没人推进」，不让首屏再说「无需操作」。
+        "pending_count": pending_count,
         # 工单状态表：控制层把「来源 → 项目 → 泳道 → 分支 → stage → 证据」拼好，
         # 面板只渲染，不再自己算 stage（唯一判据仍是 ops/stage_table.py）。
-        "work_rows": _work_rows(Path(current_project).name),
+        "work_rows": work_rows,
     }
     # 路线与效能是状态管家的内部只读检测器，不新增管家、不新增卡片。
     payload["route_health"] = _route_health_summary(payload, st)
