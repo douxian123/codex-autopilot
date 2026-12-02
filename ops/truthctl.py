@@ -518,6 +518,9 @@ def cmd_add(args):
                       steps=os.environ.get('KG_TRUTH_STEPS', ''),
                       evidence=os.environ.get('KG_TRUTH_EVIDENCE', ''),
                       source_hash=os.environ.get('KG_TRUTH_SOURCE_HASH') or None)
+        note = os.environ.get('KG_TRUTH_NOTE', '')
+        if note:
+            fields['note'] = note
     elif t == 'judgment':
         fields.update(statement=os.environ.get('KG_TRUTH_STATEMENT', '') or title,
                       why=os.environ.get('KG_TRUTH_WHY', ''),
