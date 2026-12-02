@@ -29,9 +29,12 @@ def main():
     check("缺证据不能 pass", d.evaluate_item(spec, {"status": "pass", "version": "abc123"})["state"] == "unknown")
     check("没有版本不能 pass", d.evaluate_item(spec, {"status": "pass",
         "evidence": list(spec["evidence_required"])})["state"] == "unknown")
-    check("版本不匹配不能 pass", d.evaluate_item(spec, {"status": "pass",
+    mismatch = d.evaluate_item(spec, {"status": "pass",
         "evidence": list(spec["evidence_required"]), "version": "old-commit"},
-        expected_version="current-commit")["state"] == "unknown")
+        expected_version="current-commit")
+    check("版本不匹配不能 pass", mismatch["state"] == "unknown")
+    check("版本缺口必须在缺失证据里可见",
+          "version_mismatch" in mismatch["missing_evidence"])
     check("fixture-only不能 pass", d.evaluate_item(spec, {"status": "pass",
         "evidence": ["fixture-only", *spec["evidence_required"]], "version": "abc123"})["state"] == "unknown")
     check("失败不能被证据覆盖", d.evaluate_item(spec, {"status": "fail",

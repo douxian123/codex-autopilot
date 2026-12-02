@@ -259,8 +259,17 @@ def build() -> str:
                 evidence = item.get("evidence") or []
                 missing = item.get("missing_evidence") or []
                 reason = str(item.get("reason") or "").strip()
-            current = (reason + "；" if reason else "") + (
-                "已取得：" + ", ".join(evidence) if evidence else "当前版本无逐项证据")
+            current_version_only = bool(missing) and any(
+                gap in {"version", "version_mismatch", "fixture_only"} for gap in missing)
+            if current_version_only:
+                current = "当前版本无逐项证据"
+                if reason:
+                    current += "；" + reason
+                if evidence:
+                    current += "；旧证据：" + ", ".join(evidence)
+            else:
+                current = (reason + "；" if reason else "") + (
+                    "已取得：" + ", ".join(evidence) if evidence else "当前版本无逐项证据")
             lines.append(
                 f"| {spec['id']} | {_md_cell(spec['title'])} | "
                 f"{_md_cell(spec['method'])} | {_md_cell(current)} | "
