@@ -411,7 +411,35 @@
    "updated": "2026-12-03 02:34:55",
    "status": "abandoned",
    "reason": "对象级比对：ops/truth 9 个 JSONL 中旧分支独有行均为 0；.gitignore、ops/test-truth-sync-ignored-views.py 与当前 main 无直接差异，ops/truthctl.py 的尾部空白裁剪已存在于 origin/main；唯一冲突是 2026-11-22 的 PROJECT_STATUS/PROJECT_CONSTITUTION/PRODUCT_MAINLINE 旧生成页，合并会回退当前真相投影。源分支保留。"
+  },
+  {
+   "slug": "project-autonomy-mode-20261121",
+   "branch": "codex/project-autonomy-mode-20261121",
+   "base_main": "4dff987ea49308071fafbfce460457b5067750fe",
+   "source_head": "1aebb35c6630b5e7fcaf3605b26766d1d7785532",
+   "source_commits": [
+    "1aebb35c6630b5e7fcaf3605b26766d1d7785532"
+   ],
+   "conflict_files": [
+    "ops/central_daemon.py",
+    "ops/central_mcp.py",
+    "ops/selftest.py",
+    "plugin/README.md",
+    "plugin/ui/panel.html"
+   ],
+   "unresolved_files": [
+    "ops/central_daemon.py",
+    "ops/central_mcp.py",
+    "ops/selftest.py",
+    "plugin/README.md",
+    "plugin/ui/panel.html"
+   ],
+   "auto_resolved_jsonl": [],
+   "created": "2026-12-03 02:41:21",
+   "updated": "2026-12-03 02:41:21",
+   "status": "abandoned",
+   "reason": "对象级核对：ops/truth 5 个 JSONL 中旧分支独有行均为 0；ops/project_autonomy.py 与 origin/main 无差异，README/plugin 文档、central_daemon.py/central_mcp.py/selftest.py/panel.html 中的项目自主运行实现均已在当前 main；冲突来自旧快照。源分支保留。"
   }
  ],
- "updated": "2026-12-03 02:34:55"
+ "updated": "2026-12-03 02:41:21"
 }
