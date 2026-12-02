@@ -328,7 +328,7 @@
     "5bb7a8cf7913b0bea73fe7b4b9a6ce13d0095619"
    ],
    "created": "2026-12-02 20:21:42",
-   "updated": "2026-12-03 00:00:41",
+   "updated": "2026-12-03 01:19:01",
    "conflict_files": [
     "ops/panel_logic_check.py",
     "ops/selftest.py"
@@ -338,8 +338,9 @@
     "ops/selftest.py"
    ],
    "auto_resolved_jsonl": [],
-   "status": "gate_fail",
-   "gate_output": "→ codex/resolve-panel-l0021-info-floor-20261129: 8 提交、落后 63、无冲突\n  步骤：主干工作树 merge → 验证门禁 → 写进展/验收台账 → push origin/main → 同步 main\n  !配置的落盘主干不可安全切换（/Users/danta/Documents/Codex/codex-autopilot-native-autopilot-trunk），已改用一次性干净主干：/Users/danta/.newmax/workspace/autopilot-resolve-prepare-trunk\n  已把 80 个真相层文件从切换前状态写回（路由/台账不丢）\n  真相层 3 个文件已提交（chore(truth): sync state before landing）\n  PM 产品决策门 ok\n  merge ok（main 未动）\n  验证门禁 × 失败 → 丢弃，main 不动\n[experience-contract] evidence_fail：人工证据：人工验收项未由人确认: attention-order；人工验收项未由人确认: information-density；人工验收项未由人确认: task-completion\n  main 仍是 3a5c2bf898，源分支 codex/resolve-panel-l0021-info-floor-20261129 未受影响"
+   "status": "waiting_human",
+   "gate_output": "→ codex/resolve-panel-l0021-info-floor-20261129: 8 提交、落后 63、无冲突\n  步骤：主干工作树 merge → 验证门禁 → 写进展/验收台账 → push origin/main → 同步 main\n  !配置的落盘主干不可安全切换（/Users/danta/Documents/Codex/codex-autopilot-native-autopilot-trunk），已改用一次性干净主干：/Users/danta/.newmax/workspace/autopilot-resolve-prepare-trunk\n  已把 80 个真相层文件从切换前状态写回（路由/台账不丢）\n  真相层 3 个文件已提交（chore(truth): sync state before landing）\n  PM 产品决策门 ok\n  merge ok（main 未动）\n  验证门禁 × 失败 → 丢弃，main 不动\n[experience-contract] evidence_fail：人工证据：人工验收项未由人确认: attention-order；人工验收项未由人确认: information-density；人工验收项未由人确认: task-completion\n  main 仍是 3a5c2bf898，源分支 codex/resolve-panel-l0021-info-floor-20261129 未受影响",
+   "blocked_reason": "do NOT auto-resolve: waiting_human acceptance A-0190/A-0191/A-0192"
   }
  ],
  "updated": "2026-12-03 00:16:07"
