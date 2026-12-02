@@ -4,7 +4,7 @@
 - 执行分支：`codex/resolve-panel-l0021-info-floor-20261129`
 - 工作树：`/Users/danta/.newmax/workspace/autopilot-resolve-prepare-resolve-panel-l0021-info-floor-20261129`
 - 基于：`5da02be81d0a`（origin/main）
-- 状态：`needs_agent`
+- 状态：`gate_fail`
 
 ## 要解的冲突文件（保留的 marker）
 - `ops/panel_logic_check.py`
