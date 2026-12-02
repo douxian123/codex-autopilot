@@ -63,6 +63,10 @@ def main():
     check("持续运行异常在服务别的项目时用人话",
           st.panel_stage({"daemon_problem": True, "daemon_other_project": True})["label"]
           == "当前项目待命")
+    check("当前项目有未决事项时不说待命",
+          st.panel_stage({"daemon_problem": True, "daemon_other_project": True,
+                          "pending_count": 11})["label"]
+          == st.CURRENT_PROJECT_PENDING)
     check("「要你拍板」盖过「等你验收」",
           st.panel_stage({"blocked_count": 1, "review_count": 9})["stage"]
           == "person/blocked")
@@ -82,6 +86,12 @@ def main():
           "这个项目暂时不需要你操作" in st.SESSION_ONLY_OTHER_PROJECT)
     check("在服务别的项目时不说后台队列黑话",
           "不会混入它的队列" not in st.SESSION_ONLY_OTHER_PROJECT)
+    check("有未决事项时不说不需要你操作",
+          "不需要你操作" not in st.other_project_need_action(11))
+    check("有未决事项时给出未决数量",
+          "11 项未决" in st.other_project_need_action(11))
+    check("真没事时保留原提醒",
+          st.other_project_need_action(0) == st.OTHER_PROJECT_NO_PENDING_ACTION)
     check("有分支可合 = working/queued",
           st.panel_stage({"queued_count": 1})["stage"] == "working/queued")
 
