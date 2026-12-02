@@ -949,6 +949,11 @@ def _resolve_auto_allowed(item: dict) -> bool:
     rec = _resolve_task(slug) if slug else None
     if not rec:
         return True
+    # 人工验收未签已经由 kgctl 写成 waiting_human；这是人工闸口，不是派给
+    # 另一个 worker 的信号。没有这道闸口，下一拍会把同一条任务重新派活，
+    # 形成一个永远跑不完的循环（2026-12-03 L0021 实测）。
+    if rec.get("status") == "waiting_human":
+        return False
     reason = rec.get("blocked_reason") or ""
     return ("do NOT auto-resolve" not in reason
             and "awaiting product decision" not in reason)
