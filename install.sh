@@ -29,6 +29,20 @@
 #   ./install.sh --verify             # 装完立刻跑一遍验收（落地物/菜单栏应用/原生自检/总闸）
 set -euo pipefail
 
+# macOS 的 cp 默认会连扩展属性一起复制。release 只需要文件内容、权限和 ACL，
+# 不需要宿主写入的 com.apple.provenance 等可再生元数据；磁盘接近满时，这些
+# 元数据会先触发 ENOSPC，让一次内容完全可写的安装无谓失败。BSD cp 的 -X
+# 明确关闭 xattr / resource fork 复制，Linux 的 cp 不认这个参数，因此只在
+# Darwin 上替换内部的 cp 调用。
+if [ "$(uname -s)" = "Darwin" ]; then
+  cp() { command cp -X "$@"; }
+fi
+
+# release 目录是不可变发布件，不是 Python 工作区。预检和接续子进程都禁止
+# 写 __pycache__，避免可再生字节码污染发布内容，也避免磁盘紧张时 pyc 原子
+# 替换先触发 ENOSPC、把内容完整的安装误报成失败。
+export PYTHONDONTWRITEBYTECODE=1
+
 NO_MARKET=0
 NO_SEED=0
 REFRESH=0
@@ -644,6 +658,10 @@ if [ -d "$REPO/ops/guards" ]; then
   cp -R "$REPO/ops/guards" "$STAGE/ops/"
   chmod +x "$STAGE"/ops/guards/*.sh "$STAGE"/ops/guards/*.py 2>/dev/null || true
 fi
+# 源码工作区可能带运行产生的 __pycache__；发布件只需要源码。stage 内清掉
+# 字节码缓存，既保持 release 可复现，也避免缓存占满小容量安装盘。
+find "$STAGE" -type d -name __pycache__ -prune -exec rm -rf {} +
+find "$STAGE" -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
 cp "$REPO/preview-check.sh" "$STAGE/preview-check.sh"
 chmod +x "$STAGE/preview-check.sh"
 "$PY" - "$STAGE/.codex-autopilot-source.json" "$VERSION" "$SOURCE_COMMIT" <<'PYEOF'
@@ -729,7 +747,15 @@ if trunk:
 elif ops_config.is_file():
     print("  落盘主干   = 未解析；已清空版本内陈旧 trunk_dir 配置")
 PYEOF
-if ! "$PY" -m py_compile "$STAGE"/ops/*.py; then
+if ! "$PY" - "$STAGE"/ops/*.py <<'PYEOF'
+import pathlib
+import sys
+
+for name in sys.argv[1:]:
+    path = pathlib.Path(name)
+    compile(path.read_text(encoding="utf-8"), str(path), "exec")
+PYEOF
+then
   echo "× 新版本 Python 预检失败，当前安装入口未更改。" >&2
   exit 1
 fi
