@@ -1230,5 +1230,45 @@
  "codex/release-124-truthctl-runtime-20261122@39e745af6b9fc4102f82b1f384336b79b3279e89@46b0ab96805d10f9fed3721dcd4f35dab8a174a5": {
   "files": 6,
   "lines": 263
+ },
+ "codex/guard-release-version-20261119@9994dede77319360645bb7307f8d192d32fc7e69@060d38d08cf39ce8ee655885c07c16b6a01c3ba7": {
+  "files": 3,
+  "lines": 13
+ },
+ "codex/panel-l0021-info-floor-20261129@5bb7a8cf7913b0bea73fe7b4b9a6ce13d0095619@060d38d08cf39ce8ee655885c07c16b6a01c3ba7": {
+  "files": 6,
+  "lines": 79
+ },
+ "codex/project-autonomy-mode-20261121@1aebb35c6630b5e7fcaf3605b26766d1d7785532@060d38d08cf39ce8ee655885c07c16b6a01c3ba7": {
+  "files": 7,
+  "lines": 621
+ },
+ "codex/release-124-truthctl-runtime-20261122@39e745af6b9fc4102f82b1f384336b79b3279e89@060d38d08cf39ce8ee655885c07c16b6a01c3ba7": {
+  "files": 6,
+  "lines": 263
+ },
+ "codex/panel-l0021-info-floor-20261129@5bb7a8cf7913b0bea73fe7b4b9a6ce13d0095619@73b74a5b98747d1eeb4e1a599d9c3f8560573544": {
+  "files": 6,
+  "lines": 79
+ },
+ "codex/project-autonomy-mode-20261121@1aebb35c6630b5e7fcaf3605b26766d1d7785532@73b74a5b98747d1eeb4e1a599d9c3f8560573544": {
+  "files": 7,
+  "lines": 621
+ },
+ "codex/release-124-truthctl-runtime-20261122@39e745af6b9fc4102f82b1f384336b79b3279e89@73b74a5b98747d1eeb4e1a599d9c3f8560573544": {
+  "files": 6,
+  "lines": 263
+ },
+ "codex/panel-l0021-info-floor-20261129@5bb7a8cf7913b0bea73fe7b4b9a6ce13d0095619@4dff987ea49308071fafbfce460457b5067750fe": {
+  "files": 6,
+  "lines": 79
+ },
+ "codex/project-autonomy-mode-20261121@1aebb35c6630b5e7fcaf3605b26766d1d7785532@4dff987ea49308071fafbfce460457b5067750fe": {
+  "files": 7,
+  "lines": 621
+ },
+ "codex/panel-l0021-info-floor-20261129@5bb7a8cf7913b0bea73fe7b4b9a6ce13d0095619@38b2cdae38969d0b1754f29cda059f1489f8a258": {
+  "files": 6,
+  "lines": 79
  }
 }

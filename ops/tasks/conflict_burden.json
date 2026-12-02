@@ -1,22 +1,13 @@
 {
- "main": "60b5209b586fee5e30029d4a2f5924105b2a1094",
+ "main": "38b2cdae38969d0b1754f29cda059f1489f8a258",
  "branches": [
-  "codex/final-ledger-restore-20261120",
-  "codex/guard-release-version-20261119",
   "codex/panel-l0021-info-floor-20261129",
   "codex/preserve-remote-main-dirty-20261128",
-  "codex/project-autonomy-main-port-20261121",
-  "codex/project-autonomy-mode-20261121",
-  "codex/release-124-truthctl-runtime-20261122"
+  "codex/project-autonomy-main-port-20261121"
  ],
  "burden": {
-  "codex/final-ledger-restore-20261120": 1,
-  "codex/guard-release-version-20261119": 1,
   "codex/panel-l0021-info-floor-20261129": 1,
   "codex/preserve-remote-main-dirty-20261128": 17,
-  "codex/project-autonomy-main-port-20261121": 15,
-  "codex/project-autonomy-mode-20261121": 5,
-  "codex/release-124-truthctl-runtime-20261122": 3,
-  "codex/prd-closure-package-20261121": 2
+  "codex/project-autonomy-main-port-20261121": 15
  }
 }
