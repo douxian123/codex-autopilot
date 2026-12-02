@@ -1,5 +1,6 @@
 # 产品主线（自动综合，勿手改）
 
+> 生成时间 2026-12-02 20:19:43　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
 > 产品方向以 `ops/truth/mainline.json` 为准（人拍板）；这一页是 Agent 从决策/进展/问题/验收里综合出来的现状。
 
 ## Codex 自动挡
@@ -43,7 +44,7 @@
 - **验收结论口径**：当前知识图谱走查修复分支已提交推送但尚未合入 main；真实浏览器复放和 30 条全量重跑未完成，因此不能宣称符合预期或全产品闭环生效。
 - **中心调度闭环**：当前知识图谱走查中，P01 首值定义修复、P01 当前合并复放证据、验收台账去重均已合入本地与远端 main；E-014 运行身份两条门禁已在干净副本实跑为绿，但 T37 全量 Release Gates、T38/T39 发布证据包、P07 移动端窄屏裁切仍未闭环。
 - **浏览器插件现场可用性专项**：用户反馈插件实际上用不了；当前不再以 main 合并或旧门禁绿作为完成证据，必须同时证明入口可达、安装包预填正确、真实 Chromium 装载、划线/右键自动提交并当场生长。
-- **发布与守护现场**：preview.152 候选已基于 origin/main 5d93f92bb 做成快进分支 codex/preview152-rebase-remote-20261129（ahead 3），门禁四项全绿并写 A-0289；但 kgctl land 继续以本地旧 main 938c837dd 为基准，合并预演冲突 docs/PRODUCT_MAINLINE.md 与 ops/truth/product_state.json，拒绝落盘。没有强切本地 main、没有强推、没有换代。
+- **发布与守护现场**：0.6.0-preview.152 已安装并进入插件缓存；常驻守护 pid 16080 指向 release 152 且绑定状态根。2026-12-01T23:05:15+08:00 现场跑 python3 /Users/danta/plugins/codex-autopilot/releases/0.6.0-preview.152/ops/product_eval.py -> 可以对外（5/5 通过），阴性对照 8/8 变红；PRD 九阶段门禁与 16 条专项门禁全部 exit 0。ops/truth/acceptance.jsonl 仍有 19 项 needs_human 未签收，官方隔离登录/原生直连 ChatGPT 配对仍属人工边界；机器 5/5 不等于全量 PRD 人工签收闭环，也不代表已发布。
 
 ## 决策脉络
 
@@ -58,42 +59,42 @@
 
 ## 最近在推进
 
-- [已落盘] @ 332fc810e7 codex/fix-truth-push-stale-head-20261125 验证门禁通过，已落盘 main @ 332fc810e7；改动 3 个文件：ops/kgctl.py（+116/-7）、ops/selftest.py（+4/-0）、ops/test-truth-push-diverged-clean-worktree.py（+135/-0）｜3 files changed, 255 insertions(+), 7 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
-- [已落盘] @ cdbda26e96 codex/fix-headless-chrome-browser-name-20261125 验证门禁通过，已落盘 main @ cdbda26e96；改动 2 个文件：ops/experience_evidence.py（+17/-1）、ops/test-experience-contract-gate.py（+8/-0）｜2 files changed, 25 insertions(+), 1 deletion(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
-- [已落盘] @ 39d49bd5cd codex/resolve-truth-sync-covered-20261125 验证门禁通过，已落盘 main @ 39d49bd5cd；改动 2 个文件：ops/truth/acceptance.jsonl（+1/-0）、ops/truth/progress.jsonl（+1/-0）｜2 files changed, 2 insertions(+)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
-- [已归档] @ 9845fb9e97 codex/public-beta-docs-closure-20261124 相对自身基线的独有内容已逐文件确认全部存在于 main，属重复分支，不产生空合并提交。
-- [已归档] @ 300ea39314 codex/disk-admission-fix-20261105 相对自身基线的独有内容已逐文件确认全部存在于 main，属重复分支，不产生空合并提交。
-- [已归档] @ 07b17402d8 codex/disk-reap-into-repo 相对自身基线的独有内容已逐文件确认全部存在于 main，属重复分支，不产生空合并提交。
-- [已落盘] @ 73da84b973 codex/fix-stale-resolve-worktree-20261125 验证门禁通过，已落盘 main @ 73da84b973；改动 3 个文件：ops/kgctl.py（+80/-9）、ops/selftest.py（+1/-0）、ops/test-stale-resolve-worktree-registration.py（+151/-0）｜3 files changed, 232 insertions(+), 9 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
-- [已落盘] @ 8c20327973 codex/resolve-reap-identical-tracked-20261027 验证门禁通过，已落盘 main @ 8c20327973；改动：本次合并未带进新内容（分支内容已在主干，属空合并）｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
-- [已落盘] @ 4c5d6d2b8b codex/resolve-truth-baseline-20261125 验证门禁通过，已落盘 main @ 4c5d6d2b8b；改动 3 个文件：ops/kgctl.py（+43/-3）、ops/selftest.py（+1/-0）、ops/test-resolve-truth-baseline.py（+177/-0）｜3 files changed, 221 insertions(+), 3 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0257
-- [已落盘] @ 967801da6f codex/land-resolve-task-status-20261126 验证门禁通过，已落盘 main @ 967801da6f；改动 2 个文件：ops/kgctl.py（+63/-2）、ops/test-resolve-truth-baseline.py（+33/-0）｜2 files changed, 96 insertions(+), 2 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0259
+- [已落盘] @ 7777a57b24 codex/gate-paused-zstd-origin-20261130 验证门禁通过，已落盘 main @ 7777a57b24；改动 4 个文件：ops/central_config.py（+1/-0）、ops/kgctl.py（+2/-0）、ops/panel_logic_check.py（+11/-3）、ops/selftest.py（+10/-1）｜4 files changed, 24 insertions(+), 4 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0298、A-0299、A-0300
+- [已落盘] @ c716d69770 codex/closure-package-init-20261130 验证门禁通过，已落盘 main @ c716d69770；改动 2 个文件：ops/test-closure-package.py（+72/-0）、ops/truthctl.py（+29/-3）｜2 files changed, 101 insertions(+), 3 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0302
+- [已落盘] @ ed661cd3a0 codex/closure-package-ready-ledger-20261130 验证门禁通过，已落盘 main @ ed661cd3a0；改动：本次合并未带进新内容（分支内容已在主干，属空合并）｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0305、A-0306
+- [已落盘] @ b89d1df0bc codex/acceptance-a0305-verify-20261130 验证门禁通过，已落盘 main @ b89d1df0bc；改动：本次合并未带进新内容（分支内容已在主干，属空合并）｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0308
+- [已落盘] @ d8362a5d2b codex/headless-browser-clone-fix-20261130 验证门禁通过，已落盘 main @ d8362a5d2b；改动：本次合并未带进新内容（分支内容已在主干，属空合并）｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0310
+- [已落盘] @ fab4b27e80 codex/gate-fixes-clean-20261130 验证门禁通过，已落盘 main @ fab4b27e80；改动 5 个文件：ops/panel_render_check.py（+90/-32）、ops/selftest.py（+1/-0）、ops/test-panel-render-snapshot-retry.py（+90/-0）、ops/test-project-constitution.py（+19/-0）、ops/truthctl.py（+3/-1）｜5 files changed, 203 insertions(+), 33 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0318
+- [已落盘] @ 72a7aebebc codex/panel-shot-timeout-20261201 验证门禁通过，已落盘 main @ 72a7aebebc；改动 3 个文件：ops/panel_render_check.py（+17/-4）、ops/selftest.py（+1/-0）、ops/test-panel-shot-timeout.py（+31/-0）｜3 files changed, 49 insertions(+), 4 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0320
+- [已落盘] @ 8269551c0c codex/panel-shot-timeout-20261201 验证门禁通过，已落盘 main @ 8269551c0c；改动 1 个文件：ops/tasks/conflict_burden.json（+1/-1）｜1 file changed, 1 insertion(+), 1 deletion(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0320、A-0321
+- [已落盘] @ f2c7927fe1 codex/resolve-conflict-burden-refresh-20261201 验证门禁通过，已落盘 main @ f2c7927fe1；改动 1 个文件：ops/tasks/conflict_burden.json（+1/-1）｜1 file changed, 1 insertion(+), 1 deletion(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
+- [已落盘] @ 3963b001e6 codex/conflict-burden-refresh-20261201 验证门禁通过，已落盘 main @ 3963b001e6；改动：本次合并未带进新内容（分支内容已在主干，属空合并）｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
 
 ## 关键验收证据（核对用，不替代 mainline.json）
 
-- `A-0250` [P1] codex/session-compact-danger-switch-20261125 落盘验收
+- `A-0309` [P1] codex/acceptance-a0305-verify-20261130 落盘验收
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0251` [P1] codex/fix-truth-sync-stale-checkout-20261125 落盘验收
+- `A-0310` [P1] codex/headless-browser-clone-fix-20261130 门禁预跑（未落盘）
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0252` [P1] codex/fix-truth-push-stale-head-20261125 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0253` [P1] codex/fix-headless-chrome-browser-name-20261125 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0254` [P1] codex/resolve-truth-sync-covered-20261125 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0255` [P1] codex/fix-stale-resolve-worktree-20261125 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0256` [P1] codex/resolve-reap-identical-tracked-20261027 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0257` [P1] codex/resolve-truth-baseline-20261125 门禁预跑（未落盘）
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0258` [P1] codex/resolve-truth-baseline-20261125 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0259` [P1] codex/land-resolve-task-status-20261126 门禁预跑（未落盘）
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0260` [P1] codex/land-resolve-task-status-20261126 落盘验收
+- `A-0311` [P1] codex/headless-browser-clone-fix-20261130 落盘验收
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0313` [P1] codex/selftest-land-budget-20261129b 门禁预跑（未落盘）
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0317` [P1] codex/resolve-prepare-no-sysexit-20261109 门禁预跑（未落盘）
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0318` [P1] codex/gate-fixes-clean-20261130 门禁预跑（未落盘）
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0319` [P1] codex/gate-fixes-clean-20261130 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0320` [P1] codex/panel-shot-timeout-20261201 门禁预跑（未落盘）
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0321` [P1] codex/panel-shot-timeout-20261201 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0322` [P1] codex/panel-shot-timeout-20261201 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0323` [P1] codex/resolve-conflict-burden-refresh-20261201 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0324` [P1] codex/conflict-burden-refresh-20261201 落盘验收
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 
 ## 还差什么
@@ -313,11 +314,46 @@
 - `A-0259` [P1] codex/land-resolve-task-status-20261126 门禁预跑（未落盘）
 - `A-0260` [P1] codex/land-resolve-task-status-20261126 落盘验收
 - `A-0313` [P1] codex/selftest-land-budget-20261129b 门禁预跑（未落盘）
+- `A-0317` [P1] codex/resolve-prepare-no-sysexit-20261109 门禁预跑（未落盘）
+- `A-0274` [P1] codex/controlled-release-151-pushfix-20261128 门禁预跑（未落盘）
+- `A-0275` [P1] codex/controlled-release-151-pushfix-20261128 门禁预跑（未落盘）
+- `A-0276` [P1] codex/release151-authoritative-convergence-20261128 门禁预跑（未落盘）
+- `A-0277` [P1] codex/release151-authoritative-convergence-20261128 门禁预跑（未落盘）
+- `A-0278` [P1] codex/release151-authoritative-convergence-20261128 落盘验收
+- `A-0279` [P1] codex/release151-authoritative-convergence-20261128 落盘验收
+- `A-0282` [P1] codex/panel-render-fixture-radar-20261129 门禁预跑（未落盘）
+- `A-0283` [P1] codex/panel-render-fixture-radar-20261129 落盘验收
+- `A-0284` [P1] codex/panel-render-fixture-radar-20261129 落盘验收
+- `A-0285` [P1] codex/daemon-lock-pid-reuse-20261129 门禁预跑（未落盘）
+- `A-0286` [P1] codex/daemon-lock-pid-reuse-20261129 落盘验收
+- `A-0287` [P1] codex/release152-daemon-lock-fix-20261129 门禁预跑（未落盘）
+- `A-0288` [P1] codex/release152-daemon-lock-fix-20261129 落盘验收
+- `A-0290` [P1] codex/land-align-main-before-precheck-20261129 门禁预跑（未落盘）
+- `A-0291` [P1] codex/land-align-main-before-precheck-20261129 落盘验收
+- `A-0298` [P1] codex/gate-paused-zstd-origin-20261130 门禁预跑（未落盘）
+- `A-0300` [P1] codex/gate-paused-zstd-origin-20261130 门禁预跑（未落盘）
+- `A-0301` [P1] codex/gate-paused-zstd-origin-20261130 落盘验收
+- `A-0302` [P1] codex/closure-package-init-20261130 门禁预跑（未落盘）
+- `A-0303` [P1] codex/closure-package-init-20261130 落盘验收
+- `A-0305` [P1] 历史项施工包 ready 的当前主干 runner 门禁复核（更正 A-0304）
+- `A-0306` [P1] codex/closure-package-ready-ledger-20261130 门禁预跑（未落盘）
+- `A-0307` [P1] codex/closure-package-ready-ledger-20261130 落盘验收
+- `A-0308` [P1] codex/acceptance-a0305-verify-20261130 门禁预跑（未落盘）
+- `A-0309` [P1] codex/acceptance-a0305-verify-20261130 落盘验收
+- `A-0310` [P1] codex/headless-browser-clone-fix-20261130 门禁预跑（未落盘）
+- `A-0311` [P1] codex/headless-browser-clone-fix-20261130 落盘验收
+- `A-0318` [P1] codex/gate-fixes-clean-20261130 门禁预跑（未落盘）
+- `A-0319` [P1] codex/gate-fixes-clean-20261130 落盘验收
+- `A-0320` [P1] codex/panel-shot-timeout-20261201 门禁预跑（未落盘）
+- `A-0321` [P1] codex/panel-shot-timeout-20261201 落盘验收
+- `A-0322` [P1] codex/panel-shot-timeout-20261201 落盘验收
+- `A-0323` [P1] codex/resolve-conflict-burden-refresh-20261201 落盘验收
+- `A-0324` [P1] codex/conflict-burden-refresh-20261201 落盘验收
 
 ## 进度概览
 
 - 累计关闭问题：16 条
-- 累计落盘：144 条
+- 累计落盘：161 条
 - 未决问题：2 条
-- 已验收：183 条
+- 已验收：218 条
 
