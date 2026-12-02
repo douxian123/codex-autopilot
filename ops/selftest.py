@@ -7328,6 +7328,56 @@ def test_zero_file_branches_do_not_occupy_land_queue():
     print("selftest ok: 0 文件空壳不占 land 队列，supersede 不再为它们跑 git cherry。")
 
 
+def test_failed_preflight_gate_branches_are_paused_not_landable():
+    """门禁预跑明确失败的干净分支必须暂缓，不能每拍重复 land 同一批分支。"""
+    import contextlib
+    import importlib.util
+    import io
+    from unittest import mock
+
+    ops = Path(__file__).resolve().parent
+    with tempfile.TemporaryDirectory(prefix="kgctl-gate-paused-") as tmp:
+        root = Path(tmp)
+        (root / "ops" / "truth").mkdir(parents=True)
+        (root / "ops" / "tasks").mkdir(parents=True)
+        (root / "ops" / "truth" / "progress.jsonl").write_text("", encoding="utf-8")
+        with mock.patch.dict(os.environ, {"KG_REPO": str(root), "KG_TRUNK": str(root / "trunk")}):
+            spec = importlib.util.spec_from_file_location("kgctl_gate_paused", ops / "kgctl.py")
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+
+            rows = [
+                {"branch": "codex/gate-failed", "ahead": 4, "behind": 158,
+                 "nfiles": 14, "age": 0.5, "subject": "failed preflight",
+                 "kind": "CLEAN", "files": ["a.ts"], "conflicts": [], "markers": []},
+                {"branch": "codex/ready", "ahead": 1, "behind": 2,
+                 "nfiles": 1, "age": 1, "subject": "ready",
+                 "kind": "CLEAN", "files": ["b.ts"], "conflicts": [], "markers": []},
+            ]
+            acc = {
+                "codex/gate-failed": {
+                    "status": "void",
+                    "evidence": "experience-contract: committed contract validation (cwd=.) -> exit 非0",
+                    "note": "未落盘门禁预跑失败，仅保留证据；状态 void 不等于 verified 或门禁通过",
+                    "ts": "2026-12-03 01:34:48",
+                },
+                "codex/ready": {"status": "verified", "evidence": "exit 0", "note": ""},
+            }
+            with mock.patch.object(module, "scan", return_value=rows), \
+                 mock.patch.object(module, "_acceptance_by_lane", return_value=acc):
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    module.cmd_queue([])
+            text = output.getvalue()
+            assert "kgctl land codex/ready" in text, text
+            assert "kgctl land codex/gate-failed" not in text, text
+            assert "1 个门禁预跑失败分支" in text, text
+            assert module.row_is_landable(rows[0], acc) is False
+            assert module.row_is_gate_paused(rows[0], acc) is True
+
+    print("selftest ok: 门禁预跑失败分支暂缓落盘，守护不再反复 land 同一批人工闸口分支。")
+
+
 def test_superseded_branches_are_settled_not_landable():
     """已 superseded 的 clean 分支必须归到已裁决，不能继续占 land 队列。"""
     import contextlib
@@ -9343,6 +9393,7 @@ if __name__ == "__main__":
     test_resolve_land_reports_exit_code_without_killing_caller()
     test_resolve_prepare_raises_controlled_error_not_sysexit()
     test_zero_file_branches_do_not_occupy_land_queue()
+    test_failed_preflight_gate_branches_are_paused_not_landable()
     test_superseded_branches_are_settled_not_landable()
     test_convergence_adopts_unregistered_worktree()
     test_conflict_decision_hold_survives_existing_markers()
