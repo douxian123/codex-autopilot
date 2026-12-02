@@ -2164,12 +2164,15 @@ def cmd_matrix(args):
     g = {"MERGED": [], "CLEAN": [], "CONFLICT": [], "UNRESOLVED": [], "SETTLED": []}
     for r in rows:
         g[r["kind"]].append(r)
-    landable = [r for r in g["CLEAN"] if row_is_landable(r)]
+    acc = _acceptance_by_lane()
+    landable = [r for r in g["CLEAN"] if row_is_landable(r, acc)]
+    paused = [r for r in g["CLEAN"] if row_is_gate_paused(r, acc)]
     empty = [r for r in g["CLEAN"] if row_is_empty_candidate(r)]
     print(f"仓库 {REPO}")
     print(f"主干 {MAIN} @ {git('log','-1','--format=%h %s',MAIN)[:60]}\n")
     print(f"codex 分支 {len(rows)} 个 ->  已合并 {len(g['MERGED'])} | "
-          f"能干净合且可入队 {len(landable)} | 0 文件空壳 {len(empty)} | "
+          f"能干净合且可入队 {len(landable)} | 门禁暂缓 {len(paused)} | "
+          f"0 文件空壳 {len(empty)} | "
           f"有冲突 {len(g['CONFLICT'])} | "
           f"残留冲突标记 {len(g['UNRESOLVED'])} | 已裁决 {len(g['SETTLED'])}\n")
 
@@ -2181,6 +2184,11 @@ def cmd_matrix(args):
     for r in sorted(landable, key=lambda x: (x["ahead"], -x["behind"])):
         print(f"   ahead={r['ahead']:3d} behind={r['behind']:4d} {r['nfiles']:3d}文件 "
               f"age={r['age']:4.1f}d  {r['branch']:44s} {r['subject']}")
+    if paused:
+        print("\n— B2 门禁预跑失败·暂缓自动落盘（等人工签收或修到过门禁）—")
+        for r in sorted(paused, key=lambda x: (x["ahead"], -x["behind"])):
+            print(f"   ahead={r['ahead']:3d} behind={r['behind']:4d} {r['nfiles']:3d}文件 "
+                  f"age={r['age']:4.1f}d  {r['branch']:44s} {r['subject']}")
     if empty:
         print(f"   另有 {len(empty)} 个 0 文件空壳，等待 supersede 归档")
 
@@ -2228,13 +2236,46 @@ def _acceptance_by_lane() -> dict:
     return out
 
 
-def row_is_landable(row: dict) -> bool:
+def _failed_preflight_gate(rec: dict | None) -> bool:
+    """这条 lane 的最后一次门禁预跑是否已经明确失败。
+
+    只认「exit 非0 + 未落盘门禁预跑失败」这类显式失败证据。没有记录、
+    老式 todo 记录、或者 exit 0 的 verified 记录都不得误判成暂缓。
+    """
+    if not isinstance(rec, dict):
+        return False
+    if rec.get("status") not in ("void", "blocked"):
+        return False
+    evidence = str(rec.get("evidence") or "")
+    note = str(rec.get("note") or "")
+    return "exit 非0" in evidence and "门禁预跑失败" in note
+
+
+def _row_has_clean_changes(row: dict) -> bool:
+    return row.get("kind") == "CLEAN" and int(row.get("nfiles") or 0) > 0
+
+
+def row_is_landable(row: dict, acc: dict | None = None) -> bool:
     """只有真的改了文件的 CLEAN 分支才允许入队落盘。
 
     `CLEAN` 只说明与 main 不冲突；0 文件分支是历史提交相互抵消或内容已被
     main 覆盖的空壳，应交给 supersede 归档，不能占用自动落盘队列。
+    门禁预跑已经明确失败的分支也必须暂缓，不能让守护每拍重复 land 同一批分支。
     """
-    return row.get("kind") == "CLEAN" and int(row.get("nfiles") or 0) > 0
+    if not _row_has_clean_changes(row):
+        return False
+    if acc is None:
+        acc = _acceptance_by_lane()
+    return not _failed_preflight_gate(acc.get(row.get("branch")))
+
+
+def row_is_gate_paused(row: dict, acc: dict | None = None) -> bool:
+    """干净且有改动，但最后一次门禁预跑明确失败，暂不自动落盘。"""
+    if not _row_has_clean_changes(row):
+        return False
+    if acc is None:
+        acc = _acceptance_by_lane()
+    return _failed_preflight_gate(acc.get(row.get("branch")))
 
 
 def row_is_empty_candidate(row: dict) -> bool:
@@ -2249,10 +2290,11 @@ def cmd_queue(args):
         rows = scan(light=True)
     else:
         rows = scan()
-    clean = sorted([r for r in rows if row_is_landable(r)],
+    acc = _acceptance_by_lane()
+    clean = sorted([r for r in rows if row_is_landable(r, acc)],
                    key=lambda x: (x["ahead"], -x["behind"]))
+    paused = [r for r in rows if row_is_gate_paused(r, acc)]
     empty = [r for r in rows if row_is_empty_candidate(r)]
-    acc = _acceptance_by_lane() if show_gates else {}
     print("合并队列（一次一个，合完立刻重算）\n")
     for i, r in enumerate(clean, 1):
         print(f"  {i:2d}. kgctl land {r['branch']}   "
@@ -2277,6 +2319,13 @@ def cmd_queue(args):
           f"{sum(1 for r in rows if r['kind']=='CONFLICT')} 个有冲突需裁决、"
           f"{settled} 个已裁决/已归档、"
           f"{unresolved} 个残留冲突标记。")
+    if paused:
+        print(f"另有 {len(paused)} 个门禁预跑失败分支，暂缓自动落盘；"
+              "人工签收或修到过门禁后再重新入队。")
+        for r in sorted(paused, key=lambda x: (x["ahead"], -x["behind"]))[:10]:
+            a = acc.get(r["branch"]) or {}
+            print(f"   {r['branch']}  （门禁 {a.get('status') or 'void'}，"
+                  f"{str(a.get('ts') or '时间取不到')}）")
     if empty:
         print(f"另有 {len(empty)} 个 0 文件空分支，等待 supersede 归档，不进入 land 队列。")
 
@@ -3058,7 +3107,11 @@ def cmd_dash(args):
     machine = [r for r in acc.values()
                if r.get("status") == "verified" and not r.get("needs_human")]
 
-    clean = [r for r in rows if row_is_landable(r)]
+    lane_acc = {rec.get("lane"): rec for rec in latest(read_jsonl(
+        REPO / "ops" / "truth" / "acceptance.jsonl")).values()
+        if isinstance(rec, dict) and rec.get("lane")}
+    clean = [r for r in rows if row_is_landable(r, lane_acc)]
+    gate_paused = [r for r in rows if row_is_gate_paused(r, lane_acc)]
     conflict = [r for r in rows if r["kind"] == "CONFLICT"]
     unresolved = [r for r in rows if r["kind"] == "UNRESOLVED"]
     merged = [r for r in rows if r["kind"] == "MERGED"]
@@ -3350,6 +3403,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
     <div class="stats">
       <div class="stat"><div class="num">{len(pending)}</div><div class="lab">待路由输入</div></div>
       <div class="stat"><div class="num">{len(clean)}</div><div class="lab">可落盘</div></div>
+      <div class="stat"><div class="num">{len(gate_paused)}</div><div class="lab">门禁暂缓</div></div>
       <div class="stat"><div class="num">{len(conflict)}</div><div class="lab">冲突分支</div></div>
       <div class="stat"><div class="num">{len(unresolved)}</div><div class="lab">残留冲突标记</div></div>
       <div class="stat"><div class="num">{len(groups)}</div><div class="lab">可收拢冲突族</div></div>
@@ -3374,7 +3428,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
     write_text(DASHBOARD, doc)
     print(f"已写出 {DASHBOARD.relative_to(REPO)}（用户视图：反馈 {len(latest(led))}、"
           f"已合入 {len(merged)}、未决 {len(open_led)}；运维：待路由 {len(pending)}、"
-          f"可落盘 {len(clean)}、冲突 {len(conflict)}、收拢族 {len(groups)}）")
+          f"可落盘 {len(clean)}、门禁暂缓 {len(gate_paused)}、冲突 {len(conflict)}、收拢族 {len(groups)}）")
     if "--open" in args and sys.platform == "darwin":
         proc_run(["open", str(DASHBOARD)], check=False)
 
@@ -6626,7 +6680,9 @@ def cmd_status(args):
         print(f"已注册项目     {len(_registered)} 个（{_names}）")
     print(f"codex 分支     {len(rows)}")
     print(f"  ├ 已合并可回收 {sum(1 for r in rows if r['kind']=='MERGED')}")
-    print(f"  ├ 可入队落盘   {sum(1 for r in rows if row_is_landable(r))}")
+    _status_acc = _acceptance_by_lane()
+    print(f"  ├ 可入队落盘   {sum(1 for r in rows if row_is_landable(r, _status_acc))}")
+    print(f"  ├ 门禁暂缓     {sum(1 for r in rows if row_is_gate_paused(r, _status_acc))}")
     print(f"  ├ 0文件待归档  {sum(1 for r in rows if row_is_empty_candidate(r))}")
     print(f"  ├ 有冲突需裁决 {sum(1 for r in rows if r['kind']=='CONFLICT')}")
     unresolved_count = sum(1 for r in rows if r["kind"] == "UNRESOLVED")
@@ -6861,9 +6917,11 @@ def cmd_tick(args):
         print("  (light tick: 跳过全量分支 merge-tree 扫描)")
     else:
         rows = scan()
-        print("  merged=%d clean=%d empty=%d conflict=%d unresolved=%d" % (
+        acc = _acceptance_by_lane()
+        print("  merged=%d clean=%d gate_paused=%d empty=%d conflict=%d unresolved=%d" % (
             sum(1 for r in rows if r["kind"] == "MERGED"),
-            sum(1 for r in rows if row_is_landable(r)),
+            sum(1 for r in rows if row_is_landable(r, acc)),
+            sum(1 for r in rows if row_is_gate_paused(r, acc)),
             sum(1 for r in rows if row_is_empty_candidate(r)),
             sum(1 for r in rows if r["kind"] == "CONFLICT"),
             sum(1 for r in rows if r["kind"] == "UNRESOLVED")))
@@ -6884,7 +6942,7 @@ def cmd_tick(args):
     _stage(6, "write context packs for next tasks")
     if os.environ.get("KG_TICK_LIGHT") != "1":
         rows = scan()
-    branches = [r["branch"] for r in rows if row_is_landable(r)][:20]
+    branches = [r["branch"] for r in rows if row_is_landable(r, _acceptance_by_lane())][:20]
     branches += [g.get("branch") for g in load_convergence().get("groups", [])[:20]
                  if g.get("branch")]
     if branches:
