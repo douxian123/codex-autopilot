@@ -458,6 +458,8 @@ def _record_project_results(results, workers) -> None:
                 project_autonomy.finish(repo, rid, "done")
             elif outcome in ("channel_unavailable", "land_locked", "relaunched"):
                 project_autonomy.finish(repo, rid, "queued", outcome)
+            elif outcome == "resolve_waiting_human":
+                project_autonomy.finish(repo, rid, "waiting_human", outcome)
             elif outcome in ("resolve_gate_fail", "land_gate_fail", "land_conflict",
                              "land_error", "codex_fail", "codex_fail_preserved",
                              "nested_clone_preserved", "landed_close_fail"):
@@ -954,7 +956,7 @@ def _resolve_auto_allowed(item: dict) -> bool:
 
 def _resolve_task_item(slug):
     rec = _resolve_task(slug)
-    if not rec or rec.get("status") not in ("needs_agent", "gate_fail"):
+    if not rec or rec.get("status") not in ("needs_agent", "gate_fail", "waiting_human"):
         return None
     wt = rec.get("worktree") or ""
     if not wt or not Path(wt).exists():
@@ -994,7 +996,7 @@ def _resolve_open_items(limit=10):
                 if t.get("status") in ("landed", "abandoned")}
     out = []
     for rec in data.get("tasks") or []:
-        if rec.get("status") not in ("needs_agent", "gate_fail"):
+        if rec.get("status") not in ("needs_agent", "gate_fail", "waiting_human"):
             continue
         wt = Path(rec.get("worktree") or "")
         if not wt.exists():
@@ -1043,7 +1045,7 @@ def _resolve_ready_items(limit=10):
     settled |= {t.get("branch") for t in data.get("tasks") or []
                 if t.get("status") in ("landed", "abandoned")}
     for rec in data.get("tasks") or []:
-        if rec.get("status") not in ("needs_agent", "gate_fail"):
+        if rec.get("status") not in ("needs_agent", "gate_fail", "waiting_human"):
             continue
         if rec.get("slug") in settled or rec.get("branch") in settled:
             continue
@@ -1143,7 +1145,7 @@ def _prune_exec_blocked(blocked: dict) -> list:
     try:
         open_ids |= {
             f"resolve:{rec.get('slug')}" for rec in _resolve_records_all()
-            if rec.get("slug") and rec.get("status") in ("needs_agent", "gate_fail")
+            if rec.get("slug") and rec.get("status") in ("needs_agent", "gate_fail", "waiting_human")
         }
     except Exception as exc:
         log(f"[exec] 读取未决 resolve 任务失败（保留现有暂缓）：{exc!r}")
@@ -2796,6 +2798,29 @@ def _should_retry_resolve_finish(item: dict, rec: dict | None) -> bool:
         and rec.get("reason") == "resolve_gate_fail")
 
 
+def _resolve_finish_waiting_human(branch: str, out: str) -> bool:
+    """Land 门禁明确说人工验收未签时，停止机器重试。
+
+    实测：resolve 面板人工验收 A-0190/A-0191/A-0192 未由人确认，
+    daemon 却每拍重试同一道必失败门禁。这里是人工闸口，不是瞬时错误：
+    只有人签收后显式 `resolve --finish` 才应重新走门禁。
+    """
+    if "人工验收项未由人确认" not in (out or ""):
+        return False
+    try:
+        _set_resolve_status(_state_repo(), _resolve_slug_from_branch(branch),
+                            "waiting_human")
+    except Exception as exc:
+        log(f"[resolve] {branch} 标记 waiting_human 失败：{exc!r}")
+    log(f"[resolve] {branch} 停在人工验收闸口，等待人签收后显式收口")
+    return True
+
+
+def _resolve_slug_from_branch(branch: str) -> str:
+    name = str(branch or "").split("/")[-1]
+    return name[len("resolve-"):] if name.startswith("resolve-") else name
+
+
 def _retry_resolve_finish(item, cfg, repo, wt, branch, rid, blocked) -> dict | None:
     """Retry a committed resolve finish that previously hit gate_fail.
 
@@ -2821,6 +2846,12 @@ def _retry_resolve_finish(item, cfg, repo, wt, branch, rid, blocked) -> dict | N
     rrc, rout = run_kgctl(["resolve", "--finish", slug, "--go"], timeout=LAND_TIMEOUT)
     log_block(f"resolve-exec finish retry {slug}", rrc, rout)
     result["resolve_finish"] = rrc
+    if _resolve_finish_waiting_human(branch, rout):
+        blocked[rid] = {"reason": "resolve_waiting_human", "_id": rid,
+                        "branch": branch, "worktree": str(wt),
+                        "commit": commit, "ts": _now()}
+        result["outcome"] = "resolve_waiting_human"
+        return result
     if "outcome=landed" in rout:
         _set_resolve_status(repo, slug, "landed")
         result["outcome"] = "landed"
@@ -2888,6 +2919,12 @@ def _finish_resolve_exec(item, cfg, repo, wt, branch, rid, result, blocked) -> d
     rrc, rout = run_kgctl(["resolve", "--finish", slug, "--go"], timeout=LAND_TIMEOUT)
     log_block(f"resolve-exec finish {slug}", rrc, rout)
     result["resolve_finish"] = rrc
+    if _resolve_finish_waiting_human(branch, rout):
+        blocked[rid] = {"reason": "resolve_waiting_human", "_id": rid,
+                        "branch": branch, "worktree": str(wt),
+                        "commit": commit, "ts": _now()}
+        result["outcome"] = "resolve_waiting_human"
+        return result
     if "outcome=landed" in rout:
         _set_resolve_status(repo, slug, "landed")
         result["outcome"] = "landed"
@@ -4611,7 +4648,8 @@ def dispatch_exec(dry: bool, blocked: dict, workers: dict | None = None):
             # they are not evidence that a human-decision hold has cleared.
             # Clearing here made the 6h stop-repeat gate retry every cycle.
             if (blocked[rid].get("reason") not in (
-                    "resolve_conflict_needs_decision", "channel_unavailable")
+                    "resolve_conflict_needs_decision", "resolve_waiting_human",
+                    "channel_unavailable")
                     and _resolve_worktree_has_markers(rec)):
                 blocked.pop(rid, None)
         if rid in blocked:

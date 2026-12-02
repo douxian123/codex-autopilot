@@ -6729,6 +6729,46 @@ def test_conflict_decision_hold_survives_existing_markers():
     print("selftest ok: 同一冲突标记不会绕过人工裁决停手，6h 内不再空转重试。")
 
 
+def test_resolve_waiting_human_hold_survives_dispatch():
+    """人工验收未签的 resolve 必须停手，不能被下一拍当成普通 gate_fail 重试。"""
+    import importlib
+    from unittest import mock
+    import sys
+    from pathlib import Path
+
+    ops = Path(__file__).resolve().parent
+    if str(ops) not in sys.path:
+        sys.path.insert(0, str(ops))
+    import central_daemon
+    importlib.reload(central_daemon)
+
+    rid = "resolve:human-held"
+    item = {
+        "id": rid, "kind": "resolve", "slug": "human-held", "title": "human-held",
+        "repo": "/tmp", "worktree": "/tmp/human-held", "branch": "codex/human-held",
+    }
+    blocked = {rid: {"reason": "resolve_waiting_human", "ts": "2099-01-01 00:00:00"}}
+    cfg = {"enabled": True, "max_workers": 3, "max_per_cycle": 3}
+    with mock.patch.object(central_daemon, "auto_exec_config", return_value=cfg), \
+         mock.patch.object(central_daemon, "_codex_bin", return_value=["fake"]), \
+         mock.patch.object(central_daemon, "_hydrate_exec_jobs", side_effect=lambda w: w), \
+         mock.patch.object(central_daemon, "_collect_exec", return_value=[]), \
+         mock.patch.object(central_daemon, "_exec_open_items", return_value=[item]), \
+         mock.patch.object(central_daemon, "_live_exec_slugs", return_value=frozenset()), \
+         mock.patch.object(central_daemon, "_resolve_auto_allowed", return_value=True), \
+         mock.patch.object(central_daemon, "_resolve_task",
+                           return_value={"worktree": "/tmp/human-held"}), \
+         mock.patch.object(central_daemon, "_resolve_worktree_has_markers", return_value=True), \
+         mock.patch.object(central_daemon, "_retry_resolve_finish",
+                           side_effect=AssertionError("人工验收未签时不应重试 finish")):
+        results, workers = central_daemon.dispatch_exec(False, blocked, {})
+
+    assert results == [], results
+    assert blocked[rid]["reason"] == "resolve_waiting_human", blocked
+    assert workers.get("exec_jobs") == {}, workers
+    print("selftest ok: 人工验收未签的 resolve 停在 waiting_human，不再空转重试。")
+
+
 def test_resolve_candidate_scan_skips_marker_grep():
     """Finding conflict candidates must not run marker greps on unrelated CLEAN branches."""
     import importlib
@@ -9276,6 +9316,7 @@ if __name__ == "__main__":
     test_superseded_branches_are_settled_not_landable()
     test_convergence_adopts_unregistered_worktree()
     test_conflict_decision_hold_survives_existing_markers()
+    test_resolve_waiting_human_hold_survives_dispatch()
     test_prune_keeps_open_resolve_hold()
     test_reset_trunk_truth_conflict()
     run([sys.executable, str(OPS / "test-push-remote-truth-conflict.py")],
