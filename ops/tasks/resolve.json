@@ -385,7 +385,33 @@
    "updated": "2026-12-03 02:24:45",
    "status": "abandoned",
    "reason": "对象级比对：acceptance.jsonl/progress.jsonl/ledger.jsonl 中旧分支独有行均为 0，A-0093/P-0101/P-0114 已逐行存在于 origin/main；唯一差异是 2026-11-19 的过期 PRODUCT_MAINLINE 快照，合并会回退当前主线。源分支保留。"
+  },
+  {
+   "slug": "release-124-truthctl-runtime-20261122",
+   "branch": "codex/release-124-truthctl-runtime-20261122",
+   "base_main": "73b74a5b98747d1eeb4e1a599d9c3f8560573544",
+   "source_head": "39e745af6b9fc4102f82b1f384336b79b3279e89",
+   "source_commits": [
+    "39e745af6b9fc4102f82b1f384336b79b3279e89",
+    "1759724ba4e65461cbdd2c99afb2026bea08729d",
+    "2f3538630e6bc68d89559d8c57457151366eebec"
+   ],
+   "conflict_files": [
+    "docs/PRODUCT_MAINLINE.md",
+    "docs/PROJECT_CONSTITUTION.md",
+    "docs/PROJECT_STATUS.md"
+   ],
+   "unresolved_files": [
+    "docs/PRODUCT_MAINLINE.md",
+    "docs/PROJECT_CONSTITUTION.md",
+    "docs/PROJECT_STATUS.md"
+   ],
+   "auto_resolved_jsonl": [],
+   "created": "2026-12-03 02:34:55",
+   "updated": "2026-12-03 02:34:55",
+   "status": "abandoned",
+   "reason": "对象级比对：ops/truth 9 个 JSONL 中旧分支独有行均为 0；.gitignore、ops/test-truth-sync-ignored-views.py 与当前 main 无直接差异，ops/truthctl.py 的尾部空白裁剪已存在于 origin/main；唯一冲突是 2026-11-22 的 PROJECT_STATUS/PROJECT_CONSTITUTION/PRODUCT_MAINLINE 旧生成页，合并会回退当前真相投影。源分支保留。"
   }
  ],
- "updated": "2026-12-03 02:24:45"
+ "updated": "2026-12-03 02:34:55"
 }
