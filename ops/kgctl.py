@@ -2247,11 +2247,16 @@ def cmd_gate(args):
         if not results:
             print("  (项目没配验证门禁，按通过处理；请在 ops/central.config.json 的 verify 里补上)")
         sha = git("rev-parse", branch)
+        # 门禁预跑不是交付验收项：失败时若写成机器 todo，下一轮全量审计会把
+        # 它当成未闭环机器项，连其他分支的 land 都被挡住。失败证据留在
+        # evidence，状态用 void（明确不等于 verified，也不等于已通过）。
         env = dict(os.environ, KG_REPO=str(REPO), KG_TRUTH_LANE=branch, KG_TRUTH_COMMIT=sha,
-                   KG_TRUTH_STATUS="verified" if ok else "todo",
+                   KG_TRUTH_STATUS="verified" if ok else "void",
                    KG_TRUTH_EVIDENCE=_verify_evidence(results),
                    KG_TRUTH_SOURCE="kgctl gate",
-                   KG_TRUTH_SUMMARY=f"{branch} 的门禁预跑（未落盘）")
+                   KG_TRUTH_SUMMARY=f"{branch} 的门禁预跑（未落盘）",
+                   KG_TRUTH_NOTE="" if ok else
+                   "未落盘门禁预跑失败，仅保留证据；状态 void 不等于 verified 或门禁通过")
         p = proc_run([sys.executable, str(_truthctl_path()), "add", "acceptance",
                             f"{branch} 门禁预跑（未落盘）"],
                            cwd=str(REPO), env=env, capture_output=True, text=True, errors="replace")
