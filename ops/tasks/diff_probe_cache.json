@@ -1390,5 +1390,21 @@
  "codex/preacceptance-fe-attribution-20261202@38cd7a4c8551027931ce44995d253c1c6209539f@238909a13114d1288ac8b75b22cb7207b6c49919": {
   "files": 15,
   "lines": 2163
+ },
+ "codex/port-preacceptance-evidence-full-20261203@63498c2cf62298ff048e0a9a3f59238b99cd5157@4518ee8167026a5e89d25acdec8ff58dfbe4d6fa": {
+  "files": 54,
+  "lines": 10868
+ },
+ "codex/preacceptance-code-fixes-20261202@bc97c05db6462e48cd71d7ae08d351770d3b362b@4518ee8167026a5e89d25acdec8ff58dfbe4d6fa": {
+  "files": 14,
+  "lines": 2119
+ },
+ "codex/preacceptance-evidence-coverage-20261202@781d9ec673be2ce4bee6c0942e51e397383df429@4518ee8167026a5e89d25acdec8ff58dfbe4d6fa": {
+  "files": 31,
+  "lines": 9496
+ },
+ "codex/preacceptance-fe-attribution-20261202@38cd7a4c8551027931ce44995d253c1c6209539f@4518ee8167026a5e89d25acdec8ff58dfbe4d6fa": {
+  "files": 15,
+  "lines": 2163
  }
 }
