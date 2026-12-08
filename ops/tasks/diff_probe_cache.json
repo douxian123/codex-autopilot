@@ -1278,5 +1278,21 @@
  "codex/panel-l0021-info-floor-20261129@5bb7a8cf7913b0bea73fe7b4b9a6ce13d0095619@29d635cae112f87e84a7e4355c11216bd7ab54f8": {
   "files": 6,
   "lines": 79
+ },
+ "codex/preacceptance-code-fixes-20261202@bc97c05db6462e48cd71d7ae08d351770d3b362b@3403472663059e0857b9da75b173d2111cdb2f57": {
+  "files": 14,
+  "lines": 2119
+ },
+ "codex/preacceptance-evidence-coverage-20261202@781d9ec673be2ce4bee6c0942e51e397383df429@3403472663059e0857b9da75b173d2111cdb2f57": {
+  "files": 31,
+  "lines": 9496
+ },
+ "codex/preacceptance-fe-attribution-20261202@38cd7a4c8551027931ce44995d253c1c6209539f@3403472663059e0857b9da75b173d2111cdb2f57": {
+  "files": 15,
+  "lines": 2163
+ },
+ "codex/tick-truth-sync-branch-guard-20261203@39bd8b2c73332eb1151a062f53946b9a2bda3fa5@3403472663059e0857b9da75b173d2111cdb2f57": {
+  "files": 4,
+  "lines": 670
  }
 }
