@@ -1,7 +1,8 @@
 {
- "main": "3403472663059e0857b9da75b173d2111cdb2f57",
+ "main": "1d1a9aa5d864c0ec0c461fb6e9e9fcc3d64052d2",
  "branches": [
   "codex/panel-l0021-info-floor-20261129",
+  "codex/port-preacceptance-evidence-full-20261203",
   "codex/preacceptance-code-fixes-20261202",
   "codex/preacceptance-evidence-coverage-20261202",
   "codex/preacceptance-fe-attribution-20261202",
@@ -9,6 +10,7 @@
  ],
  "burden": {
   "codex/panel-l0021-info-floor-20261129": 1,
+  "codex/port-preacceptance-evidence-full-20261203": 3,
   "codex/preacceptance-code-fixes-20261202": 1,
   "codex/preacceptance-evidence-coverage-20261202": 2,
   "codex/preacceptance-fe-attribution-20261202": 1,
