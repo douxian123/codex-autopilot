@@ -1,20 +1,4 @@
 {
- "codex/project-autonomy-mode-20261121@1aebb35c6630b5e7fcaf3605b26766d1d7785532@2896df20c370c4c9ca35fe63c41c6ceff9bf0588": {
-  "files": 7,
-  "lines": 621
- },
- "codex/panel-l0021-info-floor-20261129@5bb7a8cf7913b0bea73fe7b4b9a6ce13d0095619@cefa214e1cc848ba98d3a6da8721f9c53fcc4a26": {
-  "files": 6,
-  "lines": 79
- },
- "codex/selftest-land-budget-20261129b@d4fad03a9d3589609350309ccdadaf13afddcc6e@cefa214e1cc848ba98d3a6da8721f9c53fcc4a26": {
-  "files": 2,
-  "lines": 22
- },
- "codex/panel-l0021-info-floor-20261129@5bb7a8cf7913b0bea73fe7b4b9a6ce13d0095619@c98fb3ab4f02f3082b644966eee9881cac9c032b": {
-  "files": 6,
-  "lines": 79
- },
  "codex/selftest-land-budget-20261129b@d4fad03a9d3589609350309ccdadaf13afddcc6e@c98fb3ab4f02f3082b644966eee9881cac9c032b": {
   "files": 2,
   "lines": 22
@@ -2396,6 +2380,22 @@
   "lines": 9496
  },
  "codex/preacceptance-fe-attribution-20261202@38cd7a4c8551027931ce44995d253c1c6209539f@b2683fb2a9196fb508bf146bbf05fee1b4715b5c": {
+  "files": 15,
+  "lines": 2163
+ },
+ "codex/port-preacceptance-evidence-full-20261203@63498c2cf62298ff048e0a9a3f59238b99cd5157@8d4ef49e0ba4dbbaf26adce624d802cdaf39f4c7": {
+  "files": 54,
+  "lines": 10868
+ },
+ "codex/preacceptance-code-fixes-20261202@bc97c05db6462e48cd71d7ae08d351770d3b362b@8d4ef49e0ba4dbbaf26adce624d802cdaf39f4c7": {
+  "files": 14,
+  "lines": 2119
+ },
+ "codex/preacceptance-evidence-coverage-20261202@781d9ec673be2ce4bee6c0942e51e397383df429@8d4ef49e0ba4dbbaf26adce624d802cdaf39f4c7": {
+  "files": 31,
+  "lines": 9496
+ },
+ "codex/preacceptance-fe-attribution-20261202@38cd7a4c8551027931ce44995d253c1c6209539f@8d4ef49e0ba4dbbaf26adce624d802cdaf39f4c7": {
   "files": 15,
   "lines": 2163
  }
