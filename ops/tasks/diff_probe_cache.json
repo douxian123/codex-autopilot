@@ -1,20 +1,4 @@
 {
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@e283d1208f5b461d199b7062bd4a7677c02cca49": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@aaffb882cf102050dc1931c52512895ff99edc41": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@5e871695e962413b40de0208460d7cbc37dcbcc9": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@d9108f769fe65a669c2388e14da89ae4d1444e20": {
-  "files": 4,
-  "lines": 5372
- },
  "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@6e13e5dbbcc2fed15de306eb1082249ef99a81bf": {
   "files": 4,
   "lines": 5372
@@ -2396,6 +2380,22 @@
   "lines": 9496
  },
  "codex/preacceptance-fe-attribution-20261202@38cd7a4c8551027931ce44995d253c1c6209539f@e5c123121ed0611e835d106b0582ac5880595b5a": {
+  "files": 15,
+  "lines": 2163
+ },
+ "codex/port-preacceptance-evidence-full-20261203@63498c2cf62298ff048e0a9a3f59238b99cd5157@d876d2220666a4f1b7e1d8d9187d9473ddbfc42b": {
+  "files": 54,
+  "lines": 10868
+ },
+ "codex/preacceptance-code-fixes-20261202@bc97c05db6462e48cd71d7ae08d351770d3b362b@d876d2220666a4f1b7e1d8d9187d9473ddbfc42b": {
+  "files": 14,
+  "lines": 2119
+ },
+ "codex/preacceptance-evidence-coverage-20261202@781d9ec673be2ce4bee6c0942e51e397383df429@d876d2220666a4f1b7e1d8d9187d9473ddbfc42b": {
+  "files": 31,
+  "lines": 9496
+ },
+ "codex/preacceptance-fe-attribution-20261202@38cd7a4c8551027931ce44995d253c1c6209539f@d876d2220666a4f1b7e1d8d9187d9473ddbfc42b": {
   "files": 15,
   "lines": 2163
  }
