@@ -1,6 +1,6 @@
 # 产品主线（自动综合，勿手改）
 
-> 生成时间 2026-12-09 20:10:06　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
+> 生成时间 2026-12-09 20:11:41　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
 > 产品方向以 `ops/truth/mainline.json` 为准（人拍板）；这一页是 Agent 从决策/进展/问题/验收里综合出来的现状。
 
 ## Codex 自动挡
@@ -72,10 +72,6 @@
 
 ## 关键验收证据（核对用，不替代 mainline.json）
 
-- `A-0386` [P1] codex/status-other-project-pending-20261203 门禁预跑（未落盘）
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0387` [P1] codex/status-other-project-pending-20261203 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0391` [P1] codex/tick-truth-sync-branch-guard-20261203 门禁预跑（未落盘）
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0393` [P1] codex/tick-truth-sync-branch-guard-20261203 落盘验收
@@ -96,6 +92,10 @@
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0408` [P1] codex/pause-idle-cycle-evidence-20261203 落盘验收
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0420` [P1] 桌面与手机首屏无文本重叠、横向裁切
+  - 证据：Chrome DevTools 375x812: viewport [375,812], scrollWidth 375, bodyScrollWidth 375; contact bottom 946.8 < experience top 997.9; desktop screenshot mokworks-harness-desktop-v3.png shows no ov…
+- `A-0421` [P1] #harness 分享链接可直达 Harness 区块
+  - 证据：Chrome DevTools navigate http://localhost:4173/#harness => hash #harness, scrollY 3888, harnessTop 32.3, heading 给复杂任务装一套可复核的策略系统; screenshot mokworks-harness-deep-v3.png
 
 ## 还差什么
 
@@ -128,10 +128,6 @@
   - 2) 打开小红书页面，选中「鲁豫」两字，点 Soga 浮条「提问」
   - 3) 看侧栏首屏是否显示「正文没读到，不能判断身份」且提问范围不为「鲁豫」
   - 4) 刷新侧栏后状态仍在。
-- `A-0420` [P1] 桌面与手机首屏无文本重叠、横向裁切
-  - 1) 打开 http://localhost:4173/ 2) 桌面宽度确认联系方式不压住“全栈创造” 3) 375px 宽度确认标题、正文、导航不被右侧裁切
-- `A-0421` [P1] #harness 分享链接可直达 Harness 区块
-  - 1) 直接打开 http://localhost:4173/#harness 2) 确认首屏定位在 “Agent Harness” 标题附近而非页面顶部
 
 ## 已机器验收
 
@@ -394,10 +390,15 @@
 - `A-0407` [P1] codex/pause-idle-cycle-evidence-20261203 落盘验收
 - `A-0408` [P1] codex/pause-idle-cycle-evidence-20261203 落盘验收
 
+## 你已确认
+
+- `A-0420` [P1] 桌面与手机首屏无文本重叠、横向裁切
+- `A-0421` [P1] #harness 分享链接可直达 Harness 区块
+
 ## 进度概览
 
 - 累计关闭问题：17 条
 - 累计落盘：187 条
 - 未决问题：2 条
-- 已验收：258 条
+- 已验收：260 条
 
