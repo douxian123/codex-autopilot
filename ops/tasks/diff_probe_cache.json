@@ -1,20 +1,4 @@
 {
- "codex/panel-l0021-info-floor-20261129@5bb7a8cf7913b0bea73fe7b4b9a6ce13d0095619@060d38d08cf39ce8ee655885c07c16b6a01c3ba7": {
-  "files": 6,
-  "lines": 79
- },
- "codex/project-autonomy-mode-20261121@1aebb35c6630b5e7fcaf3605b26766d1d7785532@060d38d08cf39ce8ee655885c07c16b6a01c3ba7": {
-  "files": 7,
-  "lines": 621
- },
- "codex/release-124-truthctl-runtime-20261122@39e745af6b9fc4102f82b1f384336b79b3279e89@060d38d08cf39ce8ee655885c07c16b6a01c3ba7": {
-  "files": 6,
-  "lines": 263
- },
- "codex/panel-l0021-info-floor-20261129@5bb7a8cf7913b0bea73fe7b4b9a6ce13d0095619@73b74a5b98747d1eeb4e1a599d9c3f8560573544": {
-  "files": 6,
-  "lines": 79
- },
  "codex/project-autonomy-mode-20261121@1aebb35c6630b5e7fcaf3605b26766d1d7785532@73b74a5b98747d1eeb4e1a599d9c3f8560573544": {
   "files": 7,
   "lines": 621
@@ -2396,6 +2380,22 @@
   "lines": 9496
  },
  "codex/preacceptance-fe-attribution-20261202@38cd7a4c8551027931ce44995d253c1c6209539f@a3bb097f7f0800b7998d1dcf7b65be2cff9b14d6": {
+  "files": 15,
+  "lines": 2163
+ },
+ "codex/port-preacceptance-evidence-full-20261203@63498c2cf62298ff048e0a9a3f59238b99cd5157@cefa397983d5e4399ee24fbc511cf87ead2e7826": {
+  "files": 54,
+  "lines": 10868
+ },
+ "codex/preacceptance-code-fixes-20261202@bc97c05db6462e48cd71d7ae08d351770d3b362b@cefa397983d5e4399ee24fbc511cf87ead2e7826": {
+  "files": 14,
+  "lines": 2119
+ },
+ "codex/preacceptance-evidence-coverage-20261202@781d9ec673be2ce4bee6c0942e51e397383df429@cefa397983d5e4399ee24fbc511cf87ead2e7826": {
+  "files": 31,
+  "lines": 9496
+ },
+ "codex/preacceptance-fe-attribution-20261202@38cd7a4c8551027931ce44995d253c1c6209539f@cefa397983d5e4399ee24fbc511cf87ead2e7826": {
   "files": 15,
   "lines": 2163
  }
