@@ -1,20 +1,4 @@
 {
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@a6fb904078b154435619ea2ff364c7c47742f6ee": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@d3a209a7798ef417acf61cf12ef7914188860ef8": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@15f3d41f30f587bb52b7d4ee50348e4c8b678cf6": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@aa62245851eaa5673bff2b10bf7ae5abdf111f5e": {
-  "files": 4,
-  "lines": 5372
- },
  "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@0155a1a3d8f11885d8db5e52f8d12e860bd34fde": {
   "files": 4,
   "lines": 5372
@@ -2398,5 +2382,21 @@
  "codex/tick-truth-sync-branch-guard-20261203@39bd8b2c73332eb1151a062f53946b9a2bda3fa5@1f576f4cd51c587f3f9a01b4a365b89b78dcadc3": {
   "files": 4,
   "lines": 670
+ },
+ "codex/port-preacceptance-evidence-full-20261203@63498c2cf62298ff048e0a9a3f59238b99cd5157@e4a06c2544d47f0910801e3a8396668d77e76e88": {
+  "files": 54,
+  "lines": 10868
+ },
+ "codex/preacceptance-code-fixes-20261202@bc97c05db6462e48cd71d7ae08d351770d3b362b@e4a06c2544d47f0910801e3a8396668d77e76e88": {
+  "files": 14,
+  "lines": 2119
+ },
+ "codex/preacceptance-evidence-coverage-20261202@781d9ec673be2ce4bee6c0942e51e397383df429@e4a06c2544d47f0910801e3a8396668d77e76e88": {
+  "files": 31,
+  "lines": 9496
+ },
+ "codex/preacceptance-fe-attribution-20261202@38cd7a4c8551027931ce44995d253c1c6209539f@e4a06c2544d47f0910801e3a8396668d77e76e88": {
+  "files": 15,
+  "lines": 2163
  }
 }
