@@ -1,20 +1,4 @@
 {
- "codex/guard-release-version-20261119@9994dede77319360645bb7307f8d192d32fc7e69@ad2883babd679d4907919b3458ac798a51b9b59a": {
-  "files": 3,
-  "lines": 13
- },
- "codex/release-124-truthctl-runtime-20261122@39e745af6b9fc4102f82b1f384336b79b3279e89@ad2883babd679d4907919b3458ac798a51b9b59a": {
-  "files": 6,
-  "lines": 263
- },
- "codex/final-ledger-restore-20261120@d9218bd59a7288a66e3967f10be8b1bff51c8090@6069a592e702d35ede8fd36d2f4275f80cb90f94": {
-  "files": 1,
-  "lines": 12
- },
- "codex/guard-release-version-20261119@9994dede77319360645bb7307f8d192d32fc7e69@6069a592e702d35ede8fd36d2f4275f80cb90f94": {
-  "files": 3,
-  "lines": 13
- },
  "codex/prd-closure-package-20261121@44b485e4a045555b92fed90a41c24494654cc2df@6069a592e702d35ede8fd36d2f4275f80cb90f94": {
   "files": 6,
   "lines": 153
@@ -2396,6 +2380,22 @@
   "lines": 9496
  },
  "codex/preacceptance-fe-attribution-20261202@38cd7a4c8551027931ce44995d253c1c6209539f@b0665e970098e8df36f8594b9df95217d8586282": {
+  "files": 15,
+  "lines": 2163
+ },
+ "codex/port-preacceptance-evidence-full-20261203@63498c2cf62298ff048e0a9a3f59238b99cd5157@9b844c4d23536e0ccf4159fd8b4937aad93ab9c6": {
+  "files": 54,
+  "lines": 10868
+ },
+ "codex/preacceptance-code-fixes-20261202@bc97c05db6462e48cd71d7ae08d351770d3b362b@9b844c4d23536e0ccf4159fd8b4937aad93ab9c6": {
+  "files": 14,
+  "lines": 2119
+ },
+ "codex/preacceptance-evidence-coverage-20261202@781d9ec673be2ce4bee6c0942e51e397383df429@9b844c4d23536e0ccf4159fd8b4937aad93ab9c6": {
+  "files": 31,
+  "lines": 9496
+ },
+ "codex/preacceptance-fe-attribution-20261202@38cd7a4c8551027931ce44995d253c1c6209539f@9b844c4d23536e0ccf4159fd8b4937aad93ab9c6": {
   "files": 15,
   "lines": 2163
  }
