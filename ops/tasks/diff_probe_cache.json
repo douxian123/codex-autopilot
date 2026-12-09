@@ -1,24 +1,4 @@
 {
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@8a3dea25e50aa61eb7a665388829cc0547fe4206": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@ef94f902cc551c5480f5aed5520ed739e5e1a6fa": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@7bf3c8a18ff7d1882b5f77ab12a6041c34c25cf6": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@80e9984c3a84b099f11b2214438f65f1d0503dc3": {
-  "files": 4,
-  "lines": 5372
- },
- "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@e7ef0d05fec44605b7b846a35d63dc9cfcb810b4": {
-  "files": 4,
-  "lines": 5372
- },
  "codex/slow-model-routing@4389d57f07721ca347c40f49aff69a8b7ab8b3e0@a6fb904078b154435619ea2ff364c7c47742f6ee": {
   "files": 4,
   "lines": 5372
@@ -2398,5 +2378,25 @@
  "codex/preacceptance-fe-attribution-20261202@38cd7a4c8551027931ce44995d253c1c6209539f@b0ef33dc8f393c692337ade30f02bb2b860a4dde": {
   "files": 15,
   "lines": 2163
+ },
+ "codex/port-preacceptance-evidence-full-20261203@63498c2cf62298ff048e0a9a3f59238b99cd5157@1f576f4cd51c587f3f9a01b4a365b89b78dcadc3": {
+  "files": 54,
+  "lines": 10868
+ },
+ "codex/preacceptance-code-fixes-20261202@bc97c05db6462e48cd71d7ae08d351770d3b362b@1f576f4cd51c587f3f9a01b4a365b89b78dcadc3": {
+  "files": 14,
+  "lines": 2119
+ },
+ "codex/preacceptance-evidence-coverage-20261202@781d9ec673be2ce4bee6c0942e51e397383df429@1f576f4cd51c587f3f9a01b4a365b89b78dcadc3": {
+  "files": 31,
+  "lines": 9496
+ },
+ "codex/preacceptance-fe-attribution-20261202@38cd7a4c8551027931ce44995d253c1c6209539f@1f576f4cd51c587f3f9a01b4a365b89b78dcadc3": {
+  "files": 15,
+  "lines": 2163
+ },
+ "codex/tick-truth-sync-branch-guard-20261203@39bd8b2c73332eb1151a062f53946b9a2bda3fa5@1f576f4cd51c587f3f9a01b4a365b89b78dcadc3": {
+  "files": 4,
+  "lines": 670
  }
 }
