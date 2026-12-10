@@ -1,6 +1,6 @@
 # 产品主线（自动综合，勿手改）
 
-> 生成时间 2026-12-10 16:40:33　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
+> 生成时间 2026-12-10 22:42:39　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
 > 产品方向以 `ops/truth/mainline.json` 为准（人拍板）；这一页是 Agent 从决策/进展/问题/验收里综合出来的现状。
 
 ## Codex 自动挡
@@ -46,6 +46,7 @@
 - **浏览器插件现场可用性专项**：用户反馈插件实际上用不了；当前不再以 main 合并或旧门禁绿作为完成证据，必须同时证明入口可达、安装包预填正确、真实 Chromium 装载、划线/右键自动提交并当场生长。
 - **发布与守护现场**：0.6.0-preview.152 已安装并进入插件缓存；常驻守护 pid 16080 指向 release 152 且绑定状态根。2026-12-01T23:05:15+08:00 现场跑 python3 /Users/danta/plugins/codex-autopilot/releases/0.6.0-preview.152/ops/product_eval.py -> 可以对外（5/5 通过），阴性对照 8/8 变红；PRD 九阶段门禁与 16 条专项门禁全部 exit 0。ops/truth/acceptance.jsonl 仍有人工待签 9 项未签收，预验收结论为状态 unknown；官方隔离登录/原生直连 ChatGPT 配对仍属人工边界。机器 5/5 不等于全量 PRD 人工签收闭环，也不代表已发布。
 - **个人站全站审阅与移动端验收**：全站最新实现已统一到 main 的 e29ff55：区块顺序、标题与经历图标、Codex Autopilot 正式项目、ThoughtLoom/Open Soul 数字生命叙事、自媒体最终文案与链接、概念视频及响应式灯箱均已验证；390/768/1440 三档无整页横向溢出，正式域名仍待发布授权。
+- **侧栏 Agent 改图**：低风险的新增节点、新增关系会由 Agent 直接写入当前图谱，生成可对比、可撤销的 revision；删除、合并、中心替换、层级调整等中高风险操作仍先展示方案并要求用户确认。
 
 ## 决策脉络
 
