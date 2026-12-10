@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-03",
+ "updated": "2026-12-10",
  "modules": [
   {
    "area": "唯一入口",
@@ -149,6 +149,17 @@
     "ops/truth/product_state.json"
    ],
    "updated": "2026-12-03"
+  },
+  {
+   "area": "个人站全站审阅与移动端验收",
+   "behavior": "已按个人项目→主要经历→内容创作→长期探索的顺序统一页面；Codex Autopilot、ThoughtLoom、Open Soul、自媒体与公众号均进入对应叙事位置，并保留区块标题图标、经历图标、最终文案与媒体灯箱。移动端真实 390×844 现场验证仍在进行，正式域名尚未发布新版。",
+   "why": "把页面当前真实行为和发布边界写回产品状态，避免把本机构建或静态测试误报成线上已生效。",
+   "files": [
+    "client/src/pages/Home.tsx",
+    "client/src/index.css",
+    "client/index.html"
+   ],
+   "updated": "2026-12-10"
   }
  ]
 }
