@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-03",
+ "updated": "2026-12-10",
  "modules": [
   {
    "area": "唯一入口",
@@ -149,6 +149,28 @@
     "ops/truth/product_state.json"
    ],
    "updated": "2026-12-03"
+  },
+  {
+   "area": "个人站全站审阅与移动端验收",
+   "behavior": "全站最新实现已统一到 main 的 e29ff55：区块顺序、标题与经历图标、Codex Autopilot 正式项目、ThoughtLoom/Open Soul 数字生命叙事、自媒体最终文案与链接、概念视频及响应式灯箱均已验证；390/768/1440 三档无整页横向溢出，正式域名仍待发布授权。",
+   "why": "把完整现场验收结果写回产品状态，明确本机实现已收口，但 Cloudflare 正式域名尚未替换。",
+   "files": [
+    "client/src/pages/Home.tsx",
+    "client/src/index.css",
+    "client/index.html"
+   ],
+   "updated": "2026-12-10"
+  },
+  {
+   "area": "侧栏 Agent 改图",
+   "behavior": "低风险的新增节点、新增关系会由 Agent 直接写入当前图谱，生成可对比、可撤销的 revision；删除、合并、中心替换、层级调整等中高风险操作仍先展示方案并要求用户确认。",
+   "why": "把侧栏从只回复的 chatbot 推进到能执行低风险改图动作的 Agent，同时保留高风险人工闸门。",
+   "files": [
+    "frontend/src/hooks/useGraphConversation.ts",
+    "frontend/src/components/GraphConversation.tsx",
+    "frontend/scripts/verify-graph-conversation-browser.mts"
+   ],
+   "updated": "2026-12-10"
   }
  ]
 }
