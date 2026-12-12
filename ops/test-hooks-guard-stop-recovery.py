@@ -71,22 +71,38 @@ STOP_OK = {
 # 新政下的「正常挂载」样本：loop-guard 三条挂载齐、且**不含** Stop。
 # 注意必须写成真实的 loop-guard 命令 —— 判据要求 command 里有 loop-guard.py,
 # 用空 hooks 数组当样本会被（正确地）判成需要恢复。
-def _lg(alias):
-    return [{"hooks": [{"type": "command",
-                        "command": f"/usr/bin/env python3 loop-guard.py {alias}",
-                        "timeout": 3}]}]
+def _lg(alias, matcher=None):
+    group = {"hooks": [{"type": "command",
+                       "command": f"/usr/bin/env python3 loop-guard.py {alias}",
+                       "timeout": 3}]}
+    if matcher:
+        group["matcher"] = matcher
+    return [group]
 
 
 HOOKS_OK = {
-    "PreToolUse": _lg("pre-tool-use"),
+    "PreToolUse": _lg("pre-tool-use", ".*"),
     "PostToolUse": _lg("post-tool-use"),
     "UserPromptSubmit": _lg("user-prompt-submit"),
 }
 
 
+def _command_guard_covered(hooks):
+    for group in hooks.get("PreToolUse") or []:
+        if not isinstance(group, dict):
+            continue
+        matcher = str(group.get("matcher", "")).strip()
+        if matcher != ".*":
+            continue
+        for hook in group.get("hooks") or []:
+            if isinstance(hook, dict) and "loop-guard.py" in str(hook.get("command", "")):
+                return True
+    return False
+
+
 def scenario(name, hooks, *, canon=True, canon_hooks=None, canon_raw=None,
              expect_restore=True, expect_log=None, forbid_log=None,
-             expect_stop_unmount=False):
+             expect_stop_unmount=False, expect_command_cover=None):
     """在假 HOME + 假插件根里跑一次守卫，断言它是否做了恢复。"""
     with tempfile.TemporaryDirectory(prefix="hooks-guard-test-") as tmp:
         root = Path(tmp)
@@ -98,7 +114,8 @@ def scenario(name, hooks, *, canon=True, canon_hooks=None, canon_raw=None,
         gdir = plugin / "ops" / "guards"
         gdir.mkdir(parents=True)
         for src in ("hooks-guard.sh", "install-resource-hooks.py",
-                    "resource-admission.py", "resource-hooks.json"):
+                    "resource-admission.py", "resource-hooks.json",
+                    "loop-guard.py"):
             shutil.copy2(GUARDS / src, gdir / src)
         (plugin / "ops" / "guards" / "hooks-guard.sh").chmod(0o755)
 
@@ -144,12 +161,16 @@ def scenario(name, hooks, *, canon=True, canon_hooks=None, canon_raw=None,
             keep = {k: v for k, v in hooks.items() if k != "Stop"}
             check(f"{name}: 其余挂载原样保留",
                   all(k in (after.get("hooks") or {}) for k in keep))
+        after = json.loads(hooks_json.read_text(encoding="utf-8"))
+        after_hooks = after.get("hooks", {})
         if expect_restore and restored:
-            after = json.loads(hooks_json.read_text(encoding="utf-8"))
-            restored_hooks = after.get("hooks", {})
-            check(f"{name}: 恢复后 hooks 非空", bool(restored_hooks))
+            check(f"{name}: 恢复后 hooks 非空", bool(after_hooks))
             check(f"{name}: 恢复后也未把 Stop 装回来",
-                  "Stop" not in restored_hooks)
+                  "Stop" not in after_hooks)
+        if expect_command_cover is not None:
+            covered = _command_guard_covered(after_hooks)
+            check(f"{name}: 命令 loop-guard 覆盖={expect_command_cover}",
+                  covered is expect_command_cover)
 
 
 def loop_guard_scenarios():
@@ -161,15 +182,19 @@ def loop_guard_scenarios():
     """
     def build(root, *, version_source=True):
         """摊一个假 HOME + 假插件根;version_source 控制版本目录里有没有待用源。"""
+        # 安装器会在版本目录里找 loop-guard.py。为了让「完全没有恢复源」
+        # 场景真的没有源，这里按开关决定是否摊出一个完整插件根，而不是
+        # 先无条件下拷贝、随后再删掉副本。
         home = root / "home"
         plugin = root / "plugin"
         gdir = plugin / "ops" / "guards"
         gdir.mkdir(parents=True)
-        for src in ("hooks-guard.sh", "install-resource-hooks.py",
-                    "resource-admission.py", "resource-hooks.json"):
-            shutil.copy2(GUARDS / src, gdir / src)
+        sources = ["hooks-guard.sh", "install-resource-hooks.py",
+                   "resource-admission.py", "resource-hooks.json"]
         if version_source:
-            shutil.copy2(GUARDS / "loop-guard.py", gdir / "loop-guard.py")
+            sources.append("loop-guard.py")
+        for src in sources:
+            shutil.copy2(GUARDS / src, gdir / src)
         (gdir / "hooks-guard.sh").chmod(0o755)
 
         hooks_dir = home / ".codex" / "hooks"
@@ -220,7 +245,12 @@ def loop_guard_scenarios():
         check("执行体: 无 last-good 时从版本目录补回", target.is_file())
         check("执行体: 版本目录补回后守卫正常退出", proc.returncode == 0,
               f"rc={proc.returncode}")
-        check("执行体: 日志记下了补回来源", "补回 loop-guard.py 执行体" in log_text)
+        # hooks-guard 会先调用安装器；安装器现在负责把版本目录里的执行体
+        # 同步到现场。这里必须认这个新的责任层，而不是继续要求看门狗
+        # 重复执行一次恢复。
+        check("执行体: 日志记下了安装器同步来源",
+              ("installed loop guard executable" in log_text
+               or "loop guard executable unchanged" in log_text))
         if target.is_file():
             src = (GUARDS / "loop-guard.py").read_text(encoding="utf-8")
             check("执行体: 版本目录补回内容与源一致",
@@ -238,6 +268,105 @@ def loop_guard_scenarios():
             encoding="utf-8") if (home / ".codex" / "hooks" / "hooks-guard.log").is_file() else ""
         check("执行体: 无源时明确记日志", "无可用恢复源" in log_text)
 
+    # ---- 第四组:安装器换代必须原子替换，且重复安装不能无谓重写 ----
+    with tempfile.TemporaryDirectory(prefix="loop-guard-atomic-") as tmp:
+        home, gdir = build(Path(tmp), version_source=True)
+        target = home / ".codex" / "hooks" / "loop-guard.py"
+        resource_target = home / ".codex" / "hooks" / "resource-admission.py"
+        hooks_json = home / ".codex" / "hooks.json"
+        target.write_text("# old executable\n", encoding="utf-8")
+        target.chmod(0o755)
+        resource_target.write_text("# old resource executable\n", encoding="utf-8")
+        resource_target.chmod(0o755)
+        old_inode = target.stat().st_ino
+        old_resource_inode = resource_target.stat().st_ino
+        env = {**os.environ, "HOME": str(home)}
+
+        first = subprocess.run(
+            [sys.executable, str(gdir / "install-resource-hooks.py")],
+            capture_output=True, text=True, env=env,
+        )
+        check("执行体: 换代安装正常退出", first.returncode == 0,
+              f"rc={first.returncode} stderr={first.stderr[:200]}")
+        check("执行体: 换代输出明确记为 installed",
+              "installed loop guard executable" in first.stdout)
+        check("执行体: 换代使用原子替换（inode 改变）",
+              target.stat().st_ino != old_inode if target.is_file() else False)
+        check("执行体: 换代内容与源一致",
+              target.is_file()
+              and target.read_bytes() == (GUARDS / "loop-guard.py").read_bytes())
+        check("执行体: 资源准入换代也使用原子替换（inode 改变）",
+              resource_target.stat().st_ino != old_resource_inode)
+        check("执行体: 资源准入内容与源一致",
+              resource_target.read_bytes()
+              == (GUARDS / "resource-admission.py").read_bytes())
+        backups = list((home / ".codex" / "hooks").glob(
+            "loop-guard.py.bak-*-install"))
+        check("执行体: 换代前保留一份备份", len(backups) == 1,
+              f"backups={len(backups)}")
+        resource_backups = list((home / ".codex" / "hooks").glob(
+            "resource-admission.py.bak-*-install"))
+        check("执行体: 资源准入换代前保留一份备份",
+              len(resource_backups) == 1,
+              f"backups={len(resource_backups)}")
+        config_backups = list((home / ".codex").glob(
+            "hooks.json.bak-*-resource-admission"))
+        check("执行体: hooks 配置变更时保留一份备份",
+              len(config_backups) == 1,
+              f"backups={len(config_backups)}")
+        check("执行体: 配置变更时明确要求重启并确认 hook trust",
+              "restart Codex and confirm hook trust" in first.stdout)
+
+        installed_inode = target.stat().st_ino
+        installed_resource_inode = resource_target.stat().st_ino
+        installed_hooks_inode = hooks_json.stat().st_ino
+        second = subprocess.run(
+            [sys.executable, str(gdir / "install-resource-hooks.py")],
+            capture_output=True, text=True, env=env,
+        )
+        check("执行体: 重复安装正常退出", second.returncode == 0,
+              f"rc={second.returncode} stderr={second.stderr[:200]}")
+        check("执行体: 重复安装输出明确记为 unchanged",
+              "loop guard executable unchanged" in second.stdout)
+        check("执行体: 未换代时不重写文件", target.stat().st_ino == installed_inode)
+        check("执行体: 资源准入未换代时不重写文件",
+              resource_target.stat().st_ino == installed_resource_inode)
+        check("执行体: hooks 配置无变化时不重写文件",
+              hooks_json.stat().st_ino == installed_hooks_inode)
+        check("执行体: 重复安装明确记录配置 no-op",
+              "hook config unchanged" in second.stdout)
+        check("执行体: 配置 no-op 时不误报需要重启",
+              "restart Codex and confirm hook trust" not in second.stdout)
+        check("执行体: 重复安装明确记录资源准入 no-op",
+              "resource admission executable unchanged" in second.stdout)
+        backups = list((home / ".codex" / "hooks").glob(
+            "loop-guard.py.bak-*-install"))
+        check("执行体: 未换代时不新增备份", len(backups) == 1,
+              f"backups={len(backups)}")
+        resource_backups = list((home / ".codex" / "hooks").glob(
+            "resource-admission.py.bak-*-install"))
+        check("执行体: 资源准入未换代时不新增备份",
+              len(resource_backups) == 1,
+              f"backups={len(resource_backups)}")
+        config_backups = list((home / ".codex").glob(
+            "hooks.json.bak-*-resource-admission"))
+        check("执行体: hooks 配置无变化时不新增备份",
+              len(config_backups) == 1,
+              f"backups={len(config_backups)}")
+        leftovers = list((home / ".codex" / "hooks").glob(
+            ".loop-guard.py.*.tmp"))
+        check("执行体: 原子替换不遗留临时文件", not leftovers,
+              f"leftovers={leftovers}")
+        leftovers = list((home / ".codex" / "hooks").glob(
+            ".resource-admission.py.*.tmp"))
+        check("执行体: 资源准入原子替换不遗留临时文件",
+              not leftovers,
+              f"leftovers={leftovers}")
+        leftovers = list((home / ".codex").glob(".hooks.json.*.tmp"))
+        check("执行体: 配置原子替换不遗留临时文件",
+              not leftovers,
+              f"leftovers={leftovers}")
+
 
 def main():
     # 0) 守卫源码本身必须证明「Stop 已不再被要求」。否则下面几条可能因为整段
@@ -248,6 +377,8 @@ def main():
     check("守卫源码守执行体", "last-good" in body)
     check("守卫源码改为要求三条 loop-guard 挂载",
           'for event in ("PreToolUse", "PostToolUse", "UserPromptSubmit")' in body)
+    check("守卫源码要求 PreToolUse 全工具 matcher",
+          'event == "PreToolUse" and matcher.strip() != ".*"' in body)
     check("守卫源码仍拒收坏 CANON",
           "权威备份缺 loop-guard 挂载或不是合法 JSON" in body)
 
@@ -257,8 +388,16 @@ def main():
     scenario("缺 PreToolUse 一条",
              {"PostToolUse": HOOKS_OK["PostToolUse"],
               "UserPromptSubmit": HOOKS_OK["UserPromptSubmit"]},
-             expect_restore=True,
-             expect_log="已恢复 hooks.json 挂载")
+             expect_restore=False,
+             expect_command_cover=True)
+    # 2b) loop-guard 存在但只覆盖补丁：不能把「有名字」误当成覆盖命令；
+    #     installer 必须在最终结果里收敛成真正的全工具 matcher。
+    scenario("PreToolUse 只有补丁 matcher",
+             {"PreToolUse": _lg("pre-tool-use", "apply_patch|Edit|Write"),
+              "PostToolUse": HOOKS_OK["PostToolUse"],
+              "UserPromptSubmit": HOOKS_OK["UserPromptSubmit"]},
+             expect_restore=False,
+             expect_command_cover=True)
     # 3) 被清成空 → 必须恢复
     scenario("hooks 为空", {}, expect_restore=True,
              expect_log="已恢复 hooks.json 挂载")

@@ -91,6 +91,11 @@ for event in ("PreToolUse", "PostToolUse", "UserPromptSubmit"):
     for group in h.get(event) or []:
         if not isinstance(group, dict):
             continue
+        matcher = str(group.get("matcher", ""))
+        # 桌面宿主的 PreToolUse 对工具别名 matcher 会漏事件；PostToolUse
+        # 的 `.*` 能稳定收到。Pre 必须同样宽接收，再由处理器按工具名筛选。
+        if event == "PreToolUse" and matcher.strip() != ".*":
+            continue
         for hook in group.get("hooks") or []:
             if not isinstance(hook, dict):
                 continue
@@ -234,6 +239,9 @@ for event in ("PreToolUse", "PostToolUse", "UserPromptSubmit"):
     found = False
     for group in h.get(event) or []:
         if not isinstance(group, dict):
+            continue
+        matcher = str(group.get("matcher", ""))
+        if event == "PreToolUse" and matcher.strip() != ".*":
             continue
         for hook in group.get("hooks") or []:
             if not isinstance(hook, dict):
