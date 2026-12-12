@@ -51,9 +51,13 @@ DEFAULT_STATE_DIR = Path.home() / ".codex" / "hooks" / "state"
 STATE_DIR_ENV = "CODEX_LOOP_GUARD_STATE_DIR"
 KILL_SWITCH_FILE = Path.home() / ".codex" / "hooks" / "DISABLED"
 KILL_SWITCH_ENV = "CODEX_LOOP_GUARD"
+TRACE_SENTINEL = Path.home() / ".codex" / "hooks" / "LOOP_GUARD_TRACE"
+TRACE_FILE = Path.home() / ".codex" / "hooks" / "loop-guard-trace.jsonl"
 MAX_MESSAGE_PREVIEW = 180
 MAX_ERROR_PREVIEW = 700
 MAX_FAILURE_KEYS = 40
+# 完全相同的成功只读调用重复到第 4 次前拦住。
+MAX_IDENTICAL_SUCCESS_REPEATS = 3
 # 只读连续 N 次 → 只发一次提醒(不阻断)。每 N 次再提醒一次,不再连环刷屏。
 MAX_READONLY_STREAK = 5
 # 唤醒型轮次(heartbeat/automation/定时验收)的更高阈值。
@@ -1359,8 +1363,31 @@ def _patch_command_text(event: dict[str, Any]) -> str:
 
 
 def handle_pre_tool_use(event: dict[str, Any]) -> None:
-    """补丁格式检查:先解包,再校验。合法补丁一律放行。"""
-    if event.get("tool_name") != "apply_patch":
+    """补丁格式检查；完全相同的成功只读命令重复越线时前置拒绝。"""
+    _trace_tool_event("pre", event)
+    tool_name = str(event.get("tool_name") or "")
+    if tool_name != "apply_patch":
+        if tool_name not in {"exec_command", "Bash"}:
+            return
+        command_text = _tool_command_text(event)
+        if not _is_readonly_probe(tool_name, command_text):
+            return
+        digest, _ = _repeat_signature(tool_name, command_text)
+        if not digest:
+            return
+        with locked_state(_session_key(event)) as state:
+            previous = state.get("success_repeats", {}).get(digest)
+            count = (
+                int(previous.get("count", 0))
+                if isinstance(previous, dict)
+                else 0
+            )
+        if count < MAX_IDENTICAL_SUCCESS_REPEATS:
+            return
+        _deny_patch(
+            f"[工具循环熔断] {tool_name} 已连续 {count} 次成功执行完全相同的只读命令，"
+            "下一次相同调用已阻止。请使用已有结果、改变命令，或先说明需要继续查的新证据。"
+        )
         return
     command = _patch_command_text(event)
     if not command.strip():
@@ -1495,6 +1522,50 @@ def _tool_command_text(event: dict[str, Any]) -> str:
     return str(tool_input or "")
 
 
+def _repeat_signature(tool_name: str, command_text: str) -> tuple[str, str]:
+    """完全相同成功调用的签名；空白和大小写差异不算新证据。"""
+    normalized = re.sub(r"\s+", " ", command_text).strip().lower()[:1000]
+    if not normalized:
+        return "", ""
+    # 桌面宿主在前置事件里把命令工具报成 `exec_command`，后置事件却报成
+    # `Bash`；两者实际是同一个执行通道。签名必须按逻辑工具归一，否则前置
+    # 永远查不到后置累计的计数，真实宿主上就不会熔断。
+    logical_tool = (
+        "shell" if tool_name.lower() in {"exec_command", "bash"} else tool_name.lower()
+    )
+    digest = hashlib.sha256(
+        f"{logical_tool}\n{normalized}".encode("utf-8", "replace")
+    ).hexdigest()
+    return digest, normalized
+
+
+def _trace_tool_event(stage: str, event: dict[str, Any]) -> None:
+    """Record metadata only while a local diagnostic sentinel is present."""
+    try:
+        if not TRACE_SENTINEL.exists():
+            return
+        tool_name = str(event.get("tool_name") or "")
+        command_text = _tool_command_text(event)
+        command_digest, _ = _repeat_signature(tool_name, command_text)
+        session_key = _session_key(event)
+        record = {
+            "at": int(time.time()),
+            "stage": stage,
+            "event": str(event.get("hook_event_name") or ""),
+            "tool": tool_name,
+            "keys": sorted(str(key) for key in event),
+            "session": hashlib.sha256(
+                session_key.encode("utf-8", "replace")
+            ).hexdigest()[:16],
+            "state_file": _session_state_path(session_key).name,
+            "command": command_digest[:16],
+        }
+        with TRACE_FILE.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+    except Exception:
+        return
+
+
 def _is_write_action(tool_name: str, command_text: str, response_text: str) -> bool:
     lowered_tool = tool_name.lower()
     if lowered_tool in {"apply_patch", "edit", "write"}:
@@ -1545,6 +1616,7 @@ def _readonly_limit(event: dict[str, Any]) -> int:
 
 
 def handle_post_tool_use(event: dict[str, Any]) -> None:
+    _trace_tool_event("post", event)
     tool_name = str(event.get("tool_name") or "unknown")
     response_text = _response_text(event.get("tool_response"))
     # 补丁被 PreToolUse 拒掉 ≠ 只读探查:它是「想写但没写成」,不能计入只读连续,
@@ -1584,11 +1656,8 @@ def handle_post_tool_use(event: dict[str, Any]) -> None:
                 progress["readonly_streak"] = 0
             readonly_streak = int(progress.get("readonly_streak", 0) or 0)
             # 同一成功调用重复 3 次 → 提示(不阻断)。
-            cmd_norm = re.sub(r"\s+", " ", command_text).strip().lower()[:1000]
+            rkey, cmd_norm = _repeat_signature(tool_name, command_text)
             if cmd_norm:
-                rkey = hashlib.sha256(
-                    f"{tool_name.lower()}\n{cmd_norm}".encode("utf-8", "replace")
-                ).hexdigest()
                 prev = repeats.get(rkey)
                 repeat_count = (
                     int(prev.get("count", 0)) + 1
