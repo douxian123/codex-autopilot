@@ -1,6 +1,6 @@
 # 产品主线（自动综合，勿手改）
 
-> 生成时间 2026-12-10 22:42:39　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
+> 生成时间 2026-12-03 04:15:53　·　由 `python3 ops/truthctl.py synthesize` 从真相层综合
 > 产品方向以 `ops/truth/mainline.json` 为准（人拍板）；这一页是 Agent 从决策/进展/问题/验收里综合出来的现状。
 
 ## Codex 自动挡
@@ -45,8 +45,6 @@
 - **中心调度闭环**：当前知识图谱走查中，P01 首值定义修复、P01 当前合并复放证据、验收台账去重均已合入本地与远端 main；E-014 运行身份两条门禁已在干净副本实跑为绿，但 T37 全量 Release Gates、T38/T39 发布证据包、P07 移动端窄屏裁切仍未闭环。
 - **浏览器插件现场可用性专项**：用户反馈插件实际上用不了；当前不再以 main 合并或旧门禁绿作为完成证据，必须同时证明入口可达、安装包预填正确、真实 Chromium 装载、划线/右键自动提交并当场生长。
 - **发布与守护现场**：0.6.0-preview.152 已安装并进入插件缓存；常驻守护 pid 16080 指向 release 152 且绑定状态根。2026-12-01T23:05:15+08:00 现场跑 python3 /Users/danta/plugins/codex-autopilot/releases/0.6.0-preview.152/ops/product_eval.py -> 可以对外（5/5 通过），阴性对照 8/8 变红；PRD 九阶段门禁与 16 条专项门禁全部 exit 0。ops/truth/acceptance.jsonl 仍有人工待签 9 项未签收，预验收结论为状态 unknown；官方隔离登录/原生直连 ChatGPT 配对仍属人工边界。机器 5/5 不等于全量 PRD 人工签收闭环，也不代表已发布。
-- **个人站全站审阅与移动端验收**：全站最新实现已统一到 main 的 e29ff55：区块顺序、标题与经历图标、Codex Autopilot 正式项目、ThoughtLoom/Open Soul 数字生命叙事、自媒体最终文案与链接、概念视频及响应式灯箱均已验证；390/768/1440 三档无整页横向溢出，正式域名仍待发布授权。
-- **侧栏 Agent 改图**：低风险的新增节点、新增关系会由 Agent 直接写入当前图谱，生成可对比、可撤销的 revision；删除、合并、中心替换、层级调整等中高风险操作仍先展示方案并要求用户确认。
 
 ## 决策脉络
 
@@ -61,43 +59,43 @@
 
 ## 最近在推进
 
+- [已落盘] @ 97c6c869f8 codex/fix-orphan-residue-hash-flake-20261203 验证门禁通过，已落盘 main @ 97c6c869f8；改动 1 个文件：ops/test-orphan-residue.py（+3/-3）｜1 file changed, 3 insertions(+), 3 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
+- [已落盘] @ 8b5da85af1 codex/truth-l0020-gate-evidence-20261203 验证门禁通过，已落盘 main @ 8b5da85af1；改动 2 个文件：ops/truth/ledger.jsonl（+1/-0）、ops/truth/progress.jsonl（+1/-0）｜2 files changed, 2 insertions(+)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
+- [已落盘] @ 41b85e19db codex/resolve-guard-release-abandon-20261203 验证门禁通过，已落盘 main @ 41b85e19db；改动：本次合并未带进新内容（分支内容已在主干，属空合并）｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
+- [已落盘] @ 48c17a0486 codex/resolve-release124-abandon-20261203 验证门禁通过，已落盘 main @ 48c17a0486；改动：本次合并未带进新内容（分支内容已在主干，属空合并）｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
+- [已落盘] @ 00f61088af codex/resolve-autonomy-mode-abandon-20261203 验证门禁通过，已落盘 main @ 00f61088af；改动：本次合并未带进新内容（分支内容已在主干，属空合并）｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
+- [已落盘] @ bbae251909 codex/resolve-salvage-preserve-dirty-20261203 验证门禁通过，已落盘 main @ bbae251909；改动 2 个文件：ops/disk_reap.py.pre-compact-lock-20261125-094147（+863/-0）、ops/tasks/resolve.json（+17/-1）｜2 files changed, 880 insertions(+), 1 deletion(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
+- [已落盘] @ 5c055e2934 codex/resolve-abandon-autonomy-main-port-20261203 验证门禁通过，已落盘 main @ 5c055e2934；改动 1 个文件：ops/tasks/resolve.json（+17/-1）｜1 file changed, 17 insertions(+), 1 deletion(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0
+- [已落盘] @ d3c6e1698e codex/status-other-project-pending-20261203 验证门禁通过，已落盘 main @ d3c6e1698e；改动 3 个文件：ops/central_mcp.py（+36/-4）、ops/stage_table.py（+25/-1）、ops/test-stage-table.py（+10/-0）｜3 files changed, 71 insertions(+), 5 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0386
 - [已落盘] @ 6659a9c427 codex/tick-truth-sync-branch-guard-20261203 验证门禁通过，已落盘 main @ 6659a9c427；改动 4 个文件：ops/kgctl.py（+92/-11）、ops/selftest.py（+2/-0）、ops/test-tick-truth-sync-branch-guard.py（+155/-0）、ops/test-truth-sync-stale-head-fake-dirty.py（+5/-1）｜4 files changed, 254 insertions(+), 12 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0391
 - [已归档] @ dd0b7f92a0 dd0b7f92a 是旧 tick 在功能分支上生成的真相层污染快照；该分支主体 d3c6e1698 已落盘 main，污染快照含会删除 A-0387 的旧 acceptance 状态。标记 superseded，源分支保留不删除、不合并。
-- [已完成] 分支 codex/port-preacceptance-evidence-full-20261203 已把当前版本焦点截图绑定到 A-0187..A-0192 六条人工验收项，状态保持 todo，未代签；审计刷新为 86 pass/0 fail/20 unknown/113 total，提交 36786b0f2 与 28d90d517。预验收仍 carded by 15 UX + 4 PRD + DEP-005 人工确认。L-0023 只读核验：live install-state 为 0.6.0-preview.152，其 source_commit e15502880 不包含安装期修复 b761dd0e4；origin/main 包含该修复；磁盘仅 419MiB 可用，换代/重启未获授权，不改现场。
-- [已落盘] @ cd22184033 codex/tick-truth-sync-branch-guard-20261203 验证门禁通过，已落盘 main @ cd22184033；改动 2 个文件：ops/kgctl.py（+146/-18）、ops/test-resolve-truth-baseline.py（+45/-0）｜2 files changed, 191 insertions(+), 18 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0391、A-0393、A-0397
-- [在途] 逐项人工签收底稿（禁止 agent 代签，当前 86 pass / 0 fail / 20 unknown / 7 not_applicable / 113 total）：面板体验三组为 attention-order=A-0187/A-0190、information-density=A-0188/A-0191、task-completion=A-0189/A-0192，两批旧登记均保持 todo，真人可签收其中一批，另一批是否 void 由用户裁决；小白走查 UX-001 到 UX-015 需 user_walkthrough + screenshot + plain_language；产品对齐 PRD-003/004/005/009 需 prd + decision + traceability 的产品负责人确认；DEP-005 需明确灰度或切换覆盖用户与项目、用户可见边界、回滚条件、执行人，以及本次仅补证据还是同时授权发布。复核材料为四张当前截图与 docs/FULL_PRD_CLOSURE_AUDIT.md；没有真人确认前不写 verified、不重跑同一失败门禁、不 land、不发布。
-- [已落盘] @ 6670b031eb codex/queue-gate-preflight-pause-20261203 验证门禁通过，已落盘 main @ 6670b031eb；改动 2 个文件：ops/kgctl.py（+70/-12）、ops/selftest.py（+51/-0）｜2 files changed, 121 insertions(+), 12 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0403
-- [在途] 用户报“在空转啊”。定位为现场守护 pid 913 每 60-90 秒 cycle_done 但 landed/ported/superseded/resolved 全空；当前状态根仅 2 个 Open Items，6 条 resolve_blocked，队列为空。已用 autopilot_control pause 暂停（05:40:47），daemon.log 05:40:51 记录 [pause] 本轮不启动新工作。根因：release 0.6.0-preview.152 旧 kgctl 无 _failed_preflight_gate/row_is_gate_paused 修复，且 plugin .mcp.json KG_REPO 仍指旧根 /Users/danta/.newmax/workspace/autopilot-resolve-prepare（15 项脏）；新闸门已在 origin/main 2f2dbd5ba，但未换代/重载不能现场生效。真实阻塞：39 项 33 verified；T23/T28/T30 blocked，T25 in_progress，T38/T39 todo；GitHub runner thoughloom-mac offline，Release Gates 46894472218/46894016445 queued/pending，Production Health Probe 46848848546 failure（/health、/api/health、/api/auth/providers 均 404 Application not found）；本地卷仅 592MiB。证据 /Users/danta/.newmax/workspace/evidence/closure-dispatch-20261203/github-release-chain.txt。未代签人工验收，未切 provider，未重启常驻服务。
-- [在途] 根因：land 的 trunk 合并会同步旧 pre_acceptance.jsonl，最新 ENG-001 version 与 expected_version 不一致；evaluate_item 判 unknown 但 missing_evidence 为空，导致报告显示“已取得/无缺失”，test-full-prd-audit 的 unknown 断言失败。已修判定器、渲染与单测；源分支 test-acceptance-dictionary.py 与 test-full-prd-audit.py 真绿。
-- [已落盘] @ 921879418b codex/pause-idle-cycle-evidence-20261203 验证门禁通过，已落盘 main @ 921879418b；改动 4 个文件：docs/FULL_PRD_CLOSURE_AUDIT.md（+27/-27）、ops/acceptance_dictionary.py（+10/-0）、ops/build_full_prd_audit.py（+11/-2）、ops/test-acceptance-dictionary.py（+5/-2）｜4 files changed, 53 insertions(+), 31 deletions(-)｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0405、A-0406
-- [已落盘] @ 9ebd24f31f codex/pause-idle-cycle-evidence-20261203 验证门禁通过，已落盘 main @ 9ebd24f31f；改动：本次合并未带进新内容（分支内容已在主干，属空合并）｜门禁：experience-contract exit 0；selftest exit 0；panel-logic exit 0；panel-render exit 0｜对应验收项：A-0405、A-0406
 
 ## 关键验收证据（核对用，不替代 mainline.json）
 
+- `A-0372` [P1] codex/converge-d218251f8b 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0373` [P1] codex/fix-orphan-residue-hash-flake-20261203 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0375` [P1] codex/truth-l0020-gate-evidence-20261203 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0377` [P1] codex/resolve-guard-release-abandon-20261203 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0378` [P1] codex/resolve-release124-abandon-20261203 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0379` [P1] codex/resolve-autonomy-mode-abandon-20261203 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0382` [P1] codex/resolve-salvage-preserve-dirty-20261203 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0383` [P1] codex/resolve-abandon-autonomy-main-port-20261203 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0386` [P1] codex/status-other-project-pending-20261203 门禁预跑（未落盘）
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
+- `A-0387` [P1] codex/status-other-project-pending-20261203 落盘验收
+  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0391` [P1] codex/tick-truth-sync-branch-guard-20261203 门禁预跑（未落盘）
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
 - `A-0393` [P1] codex/tick-truth-sync-branch-guard-20261203 落盘验收
   - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0397` [P1] codex/tick-truth-sync-branch-guard-20261203 门禁预跑（未落盘）
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0398` [P1] codex/tick-truth-sync-branch-guard-20261203 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0403` [P1] codex/queue-gate-preflight-pause-20261203 门禁预跑（未落盘）
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0404` [P1] codex/queue-gate-preflight-pause-20261203 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0405` [P1] codex/pause-idle-cycle-evidence-20261203 门禁预跑（未落盘）
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0406` [P1] codex/pause-idle-cycle-evidence-20261203 门禁预跑（未落盘）
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0407` [P1] codex/pause-idle-cycle-evidence-20261203 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0408` [P1] codex/pause-idle-cycle-evidence-20261203 落盘验收
-  - 证据：experience-contract: committed contract validation (cwd=.) -> exit 0
-- `A-0420` [P1] 桌面与手机首屏无文本重叠、横向裁切
-  - 证据：Chrome DevTools 375x812: viewport [375,812], scrollWidth 375, bodyScrollWidth 375; contact bottom 946.8 < experience top 997.9; desktop screenshot mokworks-harness-desktop-v3.png shows no ov…
-- `A-0421` [P1] #harness 分享链接可直达 Harness 区块
-  - 证据：Chrome DevTools navigate http://localhost:4173/#harness => hash #harness, scrollY 3888, harnessTop 32.3, heading 给复杂任务装一套可复核的策略系统; screenshot mokworks-harness-deep-v3.png
 
 ## 还差什么
 
@@ -383,24 +381,11 @@
 - `A-0387` [P1] codex/status-other-project-pending-20261203 落盘验收
 - `A-0391` [P1] codex/tick-truth-sync-branch-guard-20261203 门禁预跑（未落盘）
 - `A-0393` [P1] codex/tick-truth-sync-branch-guard-20261203 落盘验收
-- `A-0397` [P1] codex/tick-truth-sync-branch-guard-20261203 门禁预跑（未落盘）
-- `A-0398` [P1] codex/tick-truth-sync-branch-guard-20261203 落盘验收
-- `A-0403` [P1] codex/queue-gate-preflight-pause-20261203 门禁预跑（未落盘）
-- `A-0404` [P1] codex/queue-gate-preflight-pause-20261203 落盘验收
-- `A-0405` [P1] codex/pause-idle-cycle-evidence-20261203 门禁预跑（未落盘）
-- `A-0406` [P1] codex/pause-idle-cycle-evidence-20261203 门禁预跑（未落盘）
-- `A-0407` [P1] codex/pause-idle-cycle-evidence-20261203 落盘验收
-- `A-0408` [P1] codex/pause-idle-cycle-evidence-20261203 落盘验收
-
-## 你已确认
-
-- `A-0420` [P1] 桌面与手机首屏无文本重叠、横向裁切
-- `A-0421` [P1] #harness 分享链接可直达 Harness 区块
 
 ## 进度概览
 
 - 累计关闭问题：17 条
-- 累计落盘：187 条
+- 累计落盘：183 条
 - 未决问题：2 条
-- 已验收：260 条
+- 已验收：250 条
 
