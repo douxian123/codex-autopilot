@@ -1,19 +1,18 @@
 {
- "main": "967d3a8061727429a9dc531415d59528004dc520",
+ "main": "29d635cae112f87e84a7e4355c11216bd7ab54f8",
  "branches": [
   "codex/panel-l0021-info-floor-20261129",
-  "codex/port-preacceptance-evidence-full-20261203",
-  "codex/preacceptance-code-fixes-20261202",
-  "codex/preacceptance-evidence-coverage-20261202",
-  "codex/preacceptance-fe-attribution-20261202",
-  "codex/tick-truth-sync-branch-guard-20261203"
+  "codex/preserve-remote-main-dirty-20261128",
+  "codex/project-autonomy-main-port-20261121"
  ],
  "burden": {
   "codex/panel-l0021-info-floor-20261129": 1,
-  "codex/port-preacceptance-evidence-full-20261203": 3,
-  "codex/preacceptance-code-fixes-20261202": 1,
-  "codex/preacceptance-evidence-coverage-20261202": 2,
-  "codex/preacceptance-fe-attribution-20261202": 1,
-  "codex/tick-truth-sync-branch-guard-20261203": 1
+  "codex/preserve-remote-main-dirty-20261128": 18,
+  "codex/project-autonomy-main-port-20261121": 15,
+  "codex/final-ledger-restore-20261120": 1,
+  "codex/guard-release-version-20261119": 1,
+  "codex/prd-closure-package-20261121": 2,
+  "codex/project-autonomy-mode-20261121": 5,
+  "codex/release-124-truthctl-runtime-20261122": 3
  }
 }
