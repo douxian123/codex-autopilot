@@ -1,19 +1,5 @@
 {
- "main": "967d3a8061727429a9dc531415d59528004dc520",
- "branches": [
-  "codex/panel-l0021-info-floor-20261129",
-  "codex/port-preacceptance-evidence-full-20261203",
-  "codex/preacceptance-code-fixes-20261202",
-  "codex/preacceptance-evidence-coverage-20261202",
-  "codex/preacceptance-fe-attribution-20261202",
-  "codex/tick-truth-sync-branch-guard-20261203"
- ],
- "burden": {
-  "codex/panel-l0021-info-floor-20261129": 1,
-  "codex/port-preacceptance-evidence-full-20261203": 3,
-  "codex/preacceptance-code-fixes-20261202": 1,
-  "codex/preacceptance-evidence-coverage-20261202": 2,
-  "codex/preacceptance-fe-attribution-20261202": 1,
-  "codex/tick-truth-sync-branch-guard-20261203": 1
- }
+ "main": "2c3b8c9abc04992cf564724784fa63ba15db6880",
+ "branches": [],
+ "burden": {}
 }
