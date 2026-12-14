@@ -4651,7 +4651,7 @@ def _origin_contains(commit: str) -> bool:
 # 多一份无人认领的在途改动（正是 PARALLEL_WORKFLOW「禁止制造在途改动」要禁止的形态）。
 TRUTH_PATHS = ("ops/truth", "ops/tasks", "ops/context", "docs/PROJECT_STATUS.md",
                "docs/CONTROL_BOARD.md", "docs/CONTROL_PLANE.html",
-               "docs/PRODUCT_MAINLINE.md", "docs/PROJECT_CONSTITUTION.md",
+               "docs/PRODUCT_MAINLINE.md",
                "docs/COCKPIT_BRIEF.md",
                "docs/AGENT_SYNC.md", "docs/OCT29_PROGRESS_RADAR.generated.md")
 TRUTH_COMMIT_RE = re.compile(r"^(chore\(truth\)|train: (sync|merge))")
@@ -4662,7 +4662,6 @@ APPEND_ONLY_MARKDOWN = ("docs/COCKPIT_BRIEF.md", "docs/AGENT_SYNC.md")
 # 从台账/真相综合出来的 Markdown 视图。它们有稳定的「生成时间」行，恢复主干工作树
 # 时不能用旧快照覆盖 main 已经综合好的新视图；否则 PRODUCT_MAINLINE 会退回几个月前。
 GENERATED_MARKDOWN_VIEWS = ("docs/PRODUCT_MAINLINE.md", "docs/PROJECT_STATUS.md",
-                            "docs/PROJECT_CONSTITUTION.md",
                             "docs/CONTROL_BOARD.md", "docs/OCT29_PROGRESS_RADAR.generated.md")
 
 # 产品真相证据：这些文件由真实质量/运维命令生成，不能由旧真相同步或冲突合并覆盖。
@@ -6743,13 +6742,8 @@ def _truthctl_supports(path: Path, command: str) -> bool:
     return ("'%s':" % command) in text or ('"%s":' % command) in text
 
 
-# `synthesize` 在本版里不只生成 PRODUCT_MAINLINE，还负责刷新 PROJECT_CONSTITUTION。
-# 绑定状态根常带着比插件旧的 truthctl；若继续「项目优先」，tick 会静默跳过宪法页。
-# 这里只对明确有新增能力的子命令做能力探测，普通 route/snapshot 仍保持项目优先。
-_TRUTH_SUBCOMMAND_CAPABILITIES = {
-    "synthesize": "constitution",
-    "constitution": "constitution",
-}
+# 普通 route/snapshot 仍保持项目优先；确需插件新增子命令时在这里登记能力探测。
+_TRUTH_SUBCOMMAND_CAPABILITIES: dict[str, str] = {}
 
 
 def _truthctl_path(root: Path | None = None, required_command: str | None = None) -> Path:
@@ -7149,7 +7143,7 @@ def cmd_doctor(args):
         print(f"发现 {len(problems)} 个需要处理的项：")
         for p in problems:
             print("  × " + p)
-        print("\n（体检只读。轮换用 ops/cockpit_rotate.py；委派用 ops/DELEGATION_TEMPLATE.md）")
+        print("\n（体检只读。轮换用 ops/cockpit_rotate.py。）")
     else:
         note = f"（其中 {skipped} 项因取不到而跳过，结论不完整）" if skipped else ""
         print("没有发现问题：automation 无漂移、真相层无矛盾、窗口预算正常。" + note)

@@ -186,7 +186,7 @@ EXEC_DISK_HOLD_IN_MEMORY = False
 # includes the main worktree, and the same lock file is used by the project's
 # new-task helper so two processes cannot both take the last slot.
 EXEC_WORKTREE_CAP = int(os.environ.get("KG_EXEC_WORKTREE_CAP", "160"))
-# 基础设施抖动 vs 需求真做不出来：底层模型代理（127.0.0.1:15721）偶发 502 /
+# 基础设施抖动 vs 需求真做不出来：底层模型代理偶发 502 /
 # Transport channel closed，会让 codex 进程以非 0 退出，但需求本身没问题。同一
 # worktree 上指数退避重跑即可，默认 3 次；重试仍失败记 codex_infra_fail，与
 # codex_exit_N 一眼区分开（L-0055 就是这么被误记成「做不出来」的）。
@@ -1566,7 +1566,7 @@ def _exec_log_tail(log_path, limit: int = EXEC_INFRA_TAIL_BYTES) -> str:
 def classify_exec_infra_failure(log_path) -> bool:
     """日志尾部命中基础设施抖动特征 -> 这次失败可重试，不是需求做不出来。
 
-    底层模型代理（127.0.0.1:15721）偶发 502 Bad Gateway / Transport channel
+    底层模型代理偶发 502 Bad Gateway / Transport channel
     closed / ECONNRESET / connection refused 会让 codex 进程以非 0 退出，但需求
     本身没问题（L-0055 实测：代理 16:00:52 已恢复 200）。这类失败在同一 worktree 上
     重跑就能过，不该被记成 codex_exit_1 永久暂缓。
@@ -1590,7 +1590,7 @@ def classify_exec_model_fallback(log_path) -> bool:
 #
 # 2026-10-27 事故（用户主诉「跑着跑着就要清一轮」的第二个结构性根因）：
 # `ops/central.config.json` 里 fast_model 与 slow_model 被填成了**同一条**通道
-# （ok8888@deepseek-v4.1-flash，后台订阅已到期）。旧判据用「model 字符串是否不同」
+# （两个角色误配成同一条已到期通道）。旧判据用「model 字符串是否不同」
 # 决定要不要降级，两者同名 → 降级永远不成立 → 每条任务都撞 403
 # SUBSCRIPTION_NOT_FOUND，被记成 codex_exit_1「这需求做不出来」永久封死。
 # 机器看上去在跑心跳，实际上一张图、一行代码都没产出，用户体感就是「又卡死了」。
@@ -1604,20 +1604,20 @@ def classify_exec_model_fallback(log_path) -> bool:
 #      换一条同族活通道；全死则本拍不派活并如实留痕，而不是派一个必死的会话。
 MODEL_PROBE_TTL = float(os.environ.get("KG_MODEL_PROBE_TTL", "300"))
 MODEL_PROBE_TIMEOUT = float(os.environ.get("KG_MODEL_PROBE_TIMEOUT", "12"))
-DEFAULT_MODEL_FALLBACK_ORDER = "aibvv,go,keke-daycard,keketoken"
+DEFAULT_MODEL_FALLBACK_ORDER = ""
 # 探活结果缓存：{model: (ts, alive|None)}，进程内即可，重启重探。
 _MODEL_PROBE_CACHE: dict = {}
 _MODEL_PROBE_STATS = {"probed": 0, "dead": 0, "unknown": 0}
 
 
 def _channel_key(model) -> str:
-    """`aibvv@deepseek-v4.1-flash` -> `aibvv`；没有 `@` 时整串当通道名。"""
+    """`provider-a@deepseek-v4.1-flash` -> `provider-a`；没有 `@` 时整串当通道名。"""
     text = str(model or "").strip().lower()
     return text.split("@", 1)[0].strip() if "@" in text else text
 
 
 def _model_family(model) -> str:
-    """`aibvv@deepseek-v4.1-flash` -> `deepseek-v4.1-flash`（便于同族换通道）。"""
+    """`provider-a@deepseek-v4.1-flash` -> `deepseek-v4.1-flash`（便于同族换通道）。"""
     text = str(model or "").strip().lower()
     return text.split("@", 1)[1].strip() if "@" in text else ""
 
@@ -1748,7 +1748,7 @@ def _live_model_candidates(family: str = "", extra=()) -> list:
     """按「同族其它通道 → 兜底顺序」给出候选模型，过滤掉探活明确死的。
 
     顺序先按 provider 优先级，再按模型目录里真实存在的 slug 落地，避免拼出
-    `aibvv@gpt-6-astra` 这种目录里根本没有的组合。
+    `provider-x@model-y` 这种目录里根本没有的组合。
     """
     family = str(family or "").strip().lower()
     slugs = _model_catalog_slugs()
@@ -2004,7 +2004,7 @@ def _exec_model(item: dict, cfg: dict) -> str | None:
     if route_model:
         return route_model
     # 29 号离线批次把「文档、审计、只读盘点」这类不赶交互的任务放到慢通道，
-    # 避免把 aibvv 快速额度烧在低时敏任务上。命中关键词才走慢卡，否则保持
+    # 避免把快速通道的额度耗在低时效性任务上。命中关键词才走慢卡，否则保持
     # 原有行为：bug/gate/resolve 走 fast_model，其它走 slow_model。
     title = str(item.get("title") or "")
     slug = str(item.get("slug") or item.get("id") or "")

@@ -1,0 +1,24 @@
+{
+  "lanes": [
+    {
+      "id": "design",
+      "name": "设计与体验",
+      "description": "视觉、交互、信息层级和用户理解成本"
+    },
+    {
+      "id": "bug",
+      "name": "缺陷修复",
+      "description": "可复现的错误、回归和异常行为"
+    },
+    {
+      "id": "arch",
+      "name": "架构与能力",
+      "description": "边界、接口、运行时和长期可维护性"
+    },
+    {
+      "id": "gate",
+      "name": "验证与交付",
+      "description": "测试、验收、合入和发布质量"
+    }
+  ]
+}

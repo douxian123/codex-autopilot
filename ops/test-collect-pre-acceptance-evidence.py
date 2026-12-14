@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """回归：逐项证据采集器只能绑定真实覆盖的证据类型。"""
 
+import hashlib
 import json
 import shutil
 import sys
@@ -21,6 +22,75 @@ def check(label, condition, detail=""):
     if not condition:
         raise AssertionError(f"{label}: {detail}")
     print("  PASS", label)
+
+
+def write_browser_fixture(root: Path, source_panel: Path) -> dict:
+    """Create contract-shaped browser evidence without shipping dev screenshots."""
+    evidence_dir = root / "docs" / "experience"
+    evidence_dir.mkdir(parents=True)
+    panel_dir = root / "plugin" / "ui"
+    panel_dir.mkdir(parents=True)
+    panel = panel_dir / "panel.html"
+    shutil.copy2(source_panel, panel)
+    shutil.copy2(ROOT / "docs" / "experience" / "experience-contract.json",
+                 evidence_dir / "experience-contract.json")
+
+    screenshots = []
+    for name in ("host_panel-default.png", "host_panel-focus.png",
+                 "minimum_viewport-default.png", "minimum_viewport-focus.png"):
+        rel = f"experience-screenshots/{name}"
+        target = evidence_dir / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        data = ("fixture:" + name).encode("ascii")
+        target.write_bytes(data)
+        screenshots.append({
+            "path": rel,
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "bytes": len(data),
+        })
+
+    contract = json.loads(
+        (evidence_dir / "experience-contract.json").read_text(encoding="utf-8"))
+    checks = []
+    for surface in contract.get("surfaces") or []:
+        for state in contract.get("states") or []:
+            if not (state.get("applicable") and state.get("evidence_required")):
+                continue
+            for name in contract.get("machine_checks") or []:
+                checks.append({
+                    "viewport": surface,
+                    "state": state["name"],
+                    "name": name,
+                    "status": "pass",
+                    "details": None,
+                    "text_length": 500,
+                    "source": "chrome-cdp-rendered-panel",
+                })
+            checks.append({
+                "viewport": surface,
+                "state": state["name"],
+                "name": "console-clean",
+                "status": "pass",
+                "details": None,
+                "text_length": 500,
+                "source": "chrome-cdp-runtime-log-network",
+            })
+
+    evidence = {
+        "schema_version": "1",
+        "source": "chrome-cdp",
+        "browser": "Chrome/140.0.0.0",
+        "panel_sha256": hashlib.sha256(panel.read_bytes()).hexdigest(),
+        "contract_sha256": hashlib.sha256(
+            (evidence_dir / "experience-contract.json").read_bytes()).hexdigest(),
+        "checks": checks,
+        "screenshots": screenshots,
+        "browser_findings": [],
+        "summary": {"ok": True, "passed": len(checks), "expected": len(checks)},
+    }
+    (evidence_dir / "experience-evidence.json").write_text(
+        json.dumps(evidence, ensure_ascii=False), encoding="utf-8")
+    return evidence
 
 
 def main():
@@ -62,28 +132,11 @@ def main():
         stale_item = next(item for item in stale["items"] if item["id"] == spec["id"])
         check("旧版本证据在采集 scope 下不算通过", stale_item["state"] == "unknown",
               stale_item)
-        evidence_dir = root / "docs" / "experience"
-        evidence_dir.mkdir(parents=True)
-        panel_dir = root / "plugin" / "ui"
-        panel_dir.mkdir(parents=True)
-
         source_panel = ROOT / "plugin" / "ui" / "panel.html"
         if not source_panel.is_file():
             source_panel = ROOT / "ui" / "panel.html"
-        shutil.copy2(source_panel, panel_dir / "panel.html")
-        shutil.copy2(ROOT / "docs" / "experience" / "experience-contract.json",
-                     evidence_dir / "experience-contract.json")
-        source_evidence = json.loads(
-            (ROOT / "docs" / "experience" / "experience-evidence.json").read_text(encoding="utf-8"))
-        shots = source_evidence.get("screenshots") or []
-        for shot in shots:
-            target = evidence_dir / str(shot["path"])
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / "docs" / "experience" / str(shot["path"]), target)
-
-        evidence_path = evidence_dir / "experience-evidence.json"
-        evidence_path.write_text(json.dumps(source_evidence, ensure_ascii=False),
-                                 encoding="utf-8")
+        source_evidence = write_browser_fixture(root, source_panel)
+        evidence_path = root / "docs" / "experience" / "experience-evidence.json"
         valid = collector.validate_browser_evidence(root)
         check("当前真实浏览器证据可验证", bool(valid.get("summary", {}).get("ok")))
 

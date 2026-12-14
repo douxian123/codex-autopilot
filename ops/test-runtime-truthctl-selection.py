@@ -59,8 +59,7 @@ with tempfile.TemporaryDirectory(prefix="runtime-truthctl-") as tmp:
     else:
         raise AssertionError("显式 root 缺 truthctl 时必须 fail-closed，而不是回退到运行时副本")
 
-    # synthesize 在本版还会刷新项目宪法页。项目自带旧 truthctl 没有 constitution
-    # 子命令时，kgctl 必须改用有该能力的运行时副本，否则 tick 每拍绿灯但页面永远不生成。
+    # 项目自带的 truthctl 优先；能力探测接口保留给将来确有新增子命令时使用。
     stale = Path(tmp) / "stale-project"
     stale_truthctl = stale / "ops" / "truthctl.py"
     stale_truthctl.parent.mkdir(parents=True)
@@ -69,16 +68,16 @@ with tempfile.TemporaryDirectory(prefix="runtime-truthctl-") as tmp:
     stale_truthctl.write_text("CMDS = {'synthesize': 1}\n", encoding="utf-8")
     kgctl_stale = load_kgctl(stale)
     assert kgctl_stale._truthctl_path().resolve() == stale_truthctl.resolve()
-    assert kgctl_stale._truthctl_path(required_command="constitution").resolve() == runtime_copy.resolve()
+    assert kgctl_stale._truthctl_path().resolve() == stale_truthctl.resolve()
 
     capable = Path(tmp) / "capable-project"
     capable_truthctl = capable / "ops" / "truthctl.py"
     capable_truthctl.parent.mkdir(parents=True)
     (capable / "ops" / "tasks").mkdir()
     (capable / "ops" / "truth").mkdir()
-    capable_truthctl.write_text("CMDS = {'synthesize': 1, 'constitution': 1}\n", encoding="utf-8")
+    capable_truthctl.write_text("CMDS = {'synthesize': 1}\n", encoding="utf-8")
     kgctl_capable = load_kgctl(capable)
-    assert kgctl_capable._truthctl_path(required_command="constitution").resolve() == capable_truthctl.resolve()
+    assert kgctl_capable._truthctl_path().resolve() == capable_truthctl.resolve()
 
     source = (ROOT / "ops" / "kgctl.py").read_text(encoding="utf-8")
 
@@ -104,6 +103,6 @@ with tempfile.TemporaryDirectory(prefix="runtime-truthctl-") as tmp:
     assert 'own if own.is_file() else' in source
     assert 'wt / "ops" / "truthctl.py"' not in source
     assert '_TRUTH_SUBCOMMAND_CAPABILITIES.get(sub)' in source, (
-        "synthesize/constitution 必须走能力探测，不能只改 helper 却忘记接线")
+        "truthctl 子命令能力探测入口不能被误删")
 
 print("runtime truthctl selection: PASS (project copy wins when capable; runtime copy supplies missing commands)")

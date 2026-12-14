@@ -24,8 +24,7 @@
 #   ./install.sh --no-companion       # 不编译/安装 macOS 菜单栏 Companion
 #   ./install.sh --refresh-plugin     # 装完后用 codex CLI 刷新已安装插件（否则桌面端可能仍用旧缓存）
 #   ./install.sh --install-daemon     # 显式首次安装/重装 launchd 常驻守护（默认不动常驻）
-#   ./install.sh --enable-local-guards # 显式允许改已装的本机 launchd / hooks（默认不碰）
-#   ./install.sh --migrate-local-secrets # 显式迁移 HyAPI 本地密钥到 ~/.codex-proxy/secrets.env
+#   ./install.sh --enable-local-guards # 显式启用已装版本的本机资源准入 hook（默认不碰）
 #   ./install.sh --verify             # 装完立刻跑一遍验收（落地物/菜单栏应用/原生自检/总闸）
 set -euo pipefail
 
@@ -52,7 +51,6 @@ LIST_RELEASES=0
 COMPANION=1
 INSTALL_DAEMON=0
 ENABLE_LOCAL_GUARDS=0
-MIGRATE_LOCAL_SECRETS=0
 PROJECT=""
 TRUNK=""
 TRUNK_SET=0
@@ -65,12 +63,11 @@ while [ $# -gt 0 ]; do
     --no-companion) COMPANION=0; shift ;;
     --install-daemon) INSTALL_DAEMON=1; shift ;;
     --enable-local-guards) ENABLE_LOCAL_GUARDS=1; shift ;;
-    --migrate-local-secrets) MIGRATE_LOCAL_SECRETS=1; shift ;;
     --rollback) ROLLBACK=1; shift ;;
     --list-releases) LIST_RELEASES=1; shift ;;
     --state-root) PROJECT="${2:?--state-root 需要一个目录}"; shift 2 ;;
     --trunk) TRUNK="${2:?--trunk 需要一个目录}"; TRUNK_SET=1; shift 2 ;;
-    -h|--help) sed -n '2,29p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
     *) PROJECT="$1"; shift ;;
   esac
 done
@@ -125,25 +122,6 @@ if [ -f "$EXISTING_MCP" ]; then
   fi
 fi
 
-# 本机集成属于显式 opt-in：公开 beta 默认不写 launchd、不改 hooks.json、
-# 不迁移 provider 密钥。下面这段只由 --enable-local-guards、
-# --install-daemon、--migrate-local-secrets 触发；默认安装只装插件主链。
-
-# 本地密钥迁移单独授权：即使启用了本机 guards，也只有显式传
-# --migrate-local-secrets 时才会碰 ~/.codex-proxy/secrets.env。
-migrate_local_secrets() {
-  [ "$MIGRATE_LOCAL_SECRETS" -eq 1 ] || return 0
-  if [ -f "$DEST/ops/guards/hyapi_secrets.py" ]; then
-    echo
-    echo "迁移 HyAPI 本地密钥（只写 ~/.codex-proxy/secrets.env，不回显）…"
-    if ! "$PY" "$DEST/ops/guards/hyapi_secrets.py" --migrate; then
-      echo "× 本地密钥迁移失败；不继续改指 launchd。" >&2
-      echo "  避免 plist 指向新脚本但任务因缺密钥立刻 SystemExit。" >&2
-      exit 1
-    fi
-  fi
-}
-
 install_local_integrations() {
   local enable_all="${1:-0}"
   local daemon_label="${KG_DAEMON_LABEL:-com.codex-autopilot.daemon}"
@@ -191,96 +169,7 @@ install_local_integrations() {
 
   [ "$enable_all" -eq 1 ] || return 0
 
-  # 5.6) 刷新「launchd 直接执行的入口脚本」（只在本机 guards 显式开启时）。
-  ENTRY="$HOME/.codex-autopilot/ops/disk_reap.py"
-  if [ -d "$HOME/.codex-autopilot/ops" ]; then
-    cat >"$ENTRY.tmp-$$" <<'ENTRYEOF'
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""launchd 入口：只做转发，绝不在这里实现任何逻辑。
-
-这个文件由 install.sh 在显式启用本机 guards 时重写。它处在一个
-「没有版本、也没人升级」的位置：launchd 直接执行它，而它既不在不可变版本
-目录里，也不跟随 marketplace 指针。历史上它因此停在首次手工拷贝的版本上。
-真正的实现在 `releases/<version>/ops/disk_reap.py`，那份会跟着发版一起更新。
-"""
-from __future__ import annotations
-
-import json
-import runpy
-import sys
-from pathlib import Path
-
-
-def current_ops() -> Path | None:
-    """当前安装版本里的 ops/，与 disk_reap._resolve_ops 同一套判断顺序。"""
-    home = Path.home()
-
-    def usable(raw: str | None) -> Path | None:
-        if not raw:
-            return None
-        cand = Path(raw).expanduser()
-        if not cand.is_absolute():
-            cand = home / raw.lstrip("./")
-        ops = cand / "ops"
-        return ops if (ops / "disk_reap.py").exists() else None
-
-    state = home / "plugins/codex-autopilot/install-state.json"
-    try:
-        found = usable(str(json.loads(state.read_text(encoding="utf-8")).get("source") or ""))
-        if found:
-            return found
-    except Exception:
-        pass
-    mkt = home / ".agents/plugins/marketplace.json"
-    try:
-        for plugin in (json.loads(mkt.read_text(encoding="utf-8")).get("plugins") or []):
-            if isinstance(plugin, dict) and plugin.get("name") == "codex-autopilot":
-                src = plugin.get("source")
-                found = usable(src.get("path") if isinstance(src, dict) else src)
-                if found:
-                    return found
-    except Exception:
-        pass
-    return None
-
-
-def main() -> int:
-    ops = current_ops()
-    if ops is None:
-        sys.stderr.write(
-            "× 找不到当前安装版本里的 ops/disk_reap.py；"
-            "先跑一次 ./install.sh 再启用这个定时任务。\n")
-        return 1
-    target = ops / "disk_reap.py"
-    sys.argv = [str(target), *sys.argv[1:]]
-    runpy.run_path(str(target), run_name="__main__")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
-ENTRYEOF
-    chmod +x "$ENTRY.tmp-$$"
-    mv "$ENTRY.tmp-$$" "$ENTRY"
-    echo "已刷新定时回收入口（薄转发到 ${DEST}/ops/disk_reap.py）"
-  fi
-
-  # 5.7) launchd 定时任务改指。凭据迁移已拆到独立授权函数，不在这里做。
-  if [ -f "$DEST/ops/guards/repoint_launchd.py" ]; then
-    echo
-    echo "定时任务改指当前版本（watchdog / 快照 / hooks / 3000 巡检 / 日志轮转）…"
-    set +e
-    "$PY" "$DEST/ops/guards/repoint_launchd.py" --install
-    repoint_rc=$?
-    set -e
-    if [ "$repoint_rc" -ne 0 ]; then
-      echo "× 定时任务改指未全部完成（rc=${repoint_rc}）。"
-      echo "  只读复核：$PY $DEST/ops/guards/repoint_launchd.py --check"
-    fi
-  fi
-
-  # 5.8) 主动刷新资源准入 hook。
+  # 5.6) 主动刷新资源准入 hook。
   if [ -f "$DEST/ops/guards/install-resource-hooks.py" ]; then
     echo
     echo "刷新资源准入 hook（限制 tsc / Vite / Playwright 等重验证并发）…"
@@ -295,8 +184,7 @@ ENTRYEOF
 
 # 已经装过同一版本时，用户仍应能用同一个不可变版本打开本机能力；
 # 否则为了开一个 opt-in 开关就得造一个新版本号，反而是负担。
-if [ "$ENABLE_LOCAL_GUARDS" -eq 1 ] || [ "$INSTALL_DAEMON" -eq 1 ] || \
-   [ "$MIGRATE_LOCAL_SECRETS" -eq 1 ]; then
+if [ "$ENABLE_LOCAL_GUARDS" -eq 1 ] || [ "$INSTALL_DAEMON" -eq 1 ]; then
   LOCAL_VERSION="$("$PY" - "$PLUGIN_DIR/.codex-plugin/plugin.json" <<'PYEOF'
 import json, sys
 print(json.load(open(sys.argv[1], encoding="utf-8"))["version"])
@@ -322,7 +210,6 @@ PYEOF
     TRUNK="${TRUNK:- }"
     [ "$PROJECT" = " " ] && PROJECT=""
     [ "$TRUNK" = " " ] && TRUNK=""
-    migrate_local_secrets
     install_local_integrations "$ENABLE_LOCAL_GUARDS"
     echo "本机集成已按显式开关处理；未改动不可变版本目录。"
     exit 0
@@ -558,7 +445,8 @@ print(trunk)
 PYEOF
 )" || exit 1
 
-# 1) 初始化目标项目的状态层：只补缺失文件，绝不覆盖已有账本。
+# 1) 初始化目标项目的状态层：只从空白种子补缺失文件，绝不复制本仓库自己的历史，
+#    也绝不覆盖目标项目已有账本。
 if [ "$NO_SEED" -eq 0 ]; then
   mkdir -p "$PROJECT/ops/tasks" "$PROJECT/ops/truth" "$PROJECT/docs"
   seed_file() {  # $1 = 源，$2 = 目标
@@ -568,8 +456,8 @@ if [ "$NO_SEED" -eq 0 ]; then
     echo "  补状态文件 $2"
   }
   [ -e "$PROJECT/ops/tasks/inbox.jsonl" ] || : > "$PROJECT/ops/tasks/inbox.jsonl"
-  seed_file "$REPO/ops/tasks/lanes.json" "$PROJECT/ops/tasks/lanes.json"
-  for f in "$REPO"/ops/truth/*; do
+  seed_file "$REPO/ops/install-seed/tasks/lanes.json" "$PROJECT/ops/tasks/lanes.json"
+  for f in "$REPO"/ops/install-seed/truth/*; do
     [ -e "$f" ] || continue
     seed_file "$f" "$PROJECT/ops/truth/$(basename "$f")"
   done
@@ -627,33 +515,25 @@ cp "$REPO"/ops/*.py "$STAGE/ops/"
 # 运行时可能带非 .py 的配套文件（模板/示例配置）。一并复制，避免安装后缺文件。
 cp "$REPO"/ops/*.md "$STAGE/ops/" 2>/dev/null || true
 cp "$REPO"/ops/*.json "$STAGE/ops/" 2>/dev/null || true
-# 安装件自检要读源码根的 docs/*.json 契约（七管家职责、施工闭环计划等），
-# 也要读管家架构约束文档；不把项目生成的 docs 视图塞进不可变发布目录。
+# 安装件只带运行时真正读取的公开契约和说明，不把内部决策、复盘与研究草稿
+# 塞进不可变发布目录。
 if [ -d "$REPO/docs" ]; then
   mkdir -p "$STAGE/docs"
-  cp "$REPO"/docs/*.json "$STAGE/docs/" 2>/dev/null || true
-  if [ -f "$REPO/docs/ARCHITECTURE_STEWARDS.md" ]; then
-    cp "$REPO/docs/ARCHITECTURE_STEWARDS.md" "$STAGE/docs/ARCHITECTURE_STEWARDS.md"
-  fi
-  # 动态验收标准、体验契约与研究采用决策是安装后门禁/面板要读的现行规范，必须随 release 发布。
-  for doc in DYNAMIC_ACCEPTANCE_SCOPE.md PRE_ACCEPTANCE_STANDARD.md \
-             PRODUCT_CONTRACT.md OPENSOURCE_RESEARCH.md PANEL_INTERACTION_DESIGN.md \
-             PROJECT_GLOBAL_RULES.md; do
+  for doc in BETA_LOCAL_TRIAL.md PUBLIC_ARCHITECTURE.md PREVIEW.md \
+             PANEL_INTERACTION_DESIGN.md; do
     if [ -f "$REPO/docs/$doc" ]; then
       cp "$REPO/docs/$doc" "$STAGE/docs/$doc"
     fi
   done
-  if [ -d "$REPO/docs/experience" ]; then
-    cp -R "$REPO/docs/experience" "$STAGE/docs/"
-  fi
-  if [ -d "$REPO/docs/research" ]; then
-    cp -R "$REPO/docs/research" "$STAGE/docs/"
-  fi
+  mkdir -p "$STAGE/docs/experience"
+  for doc in experience-contract.json experience-contract.schema.json              panel-renderer-contract.json; do
+    if [ -f "$REPO/docs/experience/$doc" ]; then
+      cp "$REPO/docs/experience/$doc" "$STAGE/docs/experience/$doc"
+    fi
+  done
 fi
-# 本机 launchd 定时任务的源文件（看门狗 / 快照 / hooks 看门狗 / 3000 巡检 /
-# 日志轮转）。它们以前散落在 ~/.codex-guard/ 这类「没有版本、没人升级」的位置，
-# install 永远写不到，于是发版之后它们还在跑几周前的代码。搬进版本目录后，
-# 下面 5.7 段会把 plist 改指到这里。
+# 资源准入 hook 的安装器和模板随版本目录发布。它们只在本机集成被显式开启时
+# 使用，默认安装不碰用户的 hooks.json。
 if [ -d "$REPO/ops/guards" ]; then
   cp -R "$REPO/ops/guards" "$STAGE/ops/"
   chmod +x "$STAGE"/ops/guards/*.sh "$STAGE"/ops/guards/*.py 2>/dev/null || true
@@ -759,16 +639,13 @@ then
   echo "× 新版本 Python 预检失败，当前安装入口未更改。" >&2
   exit 1
 fi
-# 安装后的 release 根目录既是插件根，也是门禁执行根。契约、采用策略与两份校验器
-# 缺任何一项，面板都会失去可核验的真相来源；在移动 staging 之前硬失败。
+# 安装后的 release 根目录也是面板运行根。面板渲染契约缺失时不能发布；
+# 研究采用策略和开发期闭环计划只服务源码协作，不进入用户安装包。
 for required in \
-  docs/PROJECT_GLOBAL_RULES.md \
   docs/experience/panel-renderer-contract.json \
-  docs/research/adoption-strategy.json \
   ops/panel_renderer_contract.py \
-  ops/research_adoption.py \
   ops/test-panel-renderer-contract.py \
-  ops/test-research-adoption.py; do
+  ops/panel_logic_check.py; do
   if [ ! -f "$STAGE/$required" ]; then
     echo "× release 包缺少必需契约文件：$required" >&2
     exit 1
@@ -964,12 +841,10 @@ if [ "$COMPANION" -eq 1 ]; then
   fi
 fi
 
-migrate_local_secrets
 install_local_integrations "$ENABLE_LOCAL_GUARDS"
-if [ "$ENABLE_LOCAL_GUARDS" -eq 0 ] && [ "$INSTALL_DAEMON" -eq 0 ] && \
-   [ "$MIGRATE_LOCAL_SECRETS" -eq 0 ]; then
+if [ "$ENABLE_LOCAL_GUARDS" -eq 0 ] && [ "$INSTALL_DAEMON" -eq 0 ]; then
   echo
-  echo "本机集成按默认策略跳过：未改 launchd、hooks.json、本地密钥或 provider。"
+  echo "本机集成按默认策略跳过：未改 launchd、hooks.json 或 provider。"
   echo "只启用已装版本的本机集成：./install.sh --enable-local-guards"
   echo "首次安装常驻守护：./install.sh --install-daemon"
 fi

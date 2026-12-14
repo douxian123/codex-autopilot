@@ -6,8 +6,8 @@
 
   守护/面板会重建一批生成视图。`docs/CONTROL_BOARD.md`、`docs/CONTROL_PLANE.html`、
   `ops/context/` 属于本地仪表盘视图，在 .gitignore 里被显式排除。
-  `docs/PROJECT_STATUS.md` 和 `docs/PROJECT_CONSTITUTION.md` 是用户可见的自动归档页，
-  必须随版本库分发，不能继续当成 ignored 本地视图。但 `TRUTH_PATHS` 把它们和真账本列在一起，旧实现的 `git add` 循环
+  `docs/PROJECT_STATUS.md` 是用户可见的自动归档页，必须随版本库分发，
+  不能继续当成 ignored 本地视图。但 `TRUTH_PATHS` 把它和真账本列在一起，旧实现的 `git add` 循环
   对每个存在的路径无脑 `git add`：
 
       → 已生成的视图：`git add` 报
@@ -100,7 +100,6 @@ def main():
 
         # 生成视图真的存在（tick/dash 会写它们），且一条真账本有改动。
         (repo / "docs" / "PROJECT_STATUS.md").write_text("# status\n", encoding="utf-8")
-        (repo / "docs" / "PROJECT_CONSTITUTION.md").write_text("# constitution\n", encoding="utf-8")
         (repo / "docs" / "CONTROL_BOARD.md").write_text("# board\n", encoding="utf-8")
         (repo / "docs" / "CONTROL_PLANE.html").write_text("<html></html>\n", encoding="utf-8")
         (repo / "ops" / "context").mkdir(parents=True, exist_ok=True)
@@ -121,7 +120,7 @@ def main():
                      "docs/CONTROL_PLANE.html", "ops/context/pack.json"):
             check(f"ignored 仪表盘视图不进版本库：{view}", view not in changed,
                   f"(changed={changed.strip()!r})")
-        for view in ("docs/PROJECT_STATUS.md", "docs/PROJECT_CONSTITUTION.md"):
+        for view in ("docs/PROJECT_STATUS.md",):
             check(f"自动归档页必须入库：{view}", view in changed,
                   f"(changed={changed.strip()!r})")
         check("smoke 遗留副本不进版本库",

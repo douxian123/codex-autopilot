@@ -75,6 +75,13 @@ def main():
     # 隔离运行时，别碰真实 ~/.codex-autopilot
     runtime = base / "runtime"
     runtime.mkdir()
+    # kgctl 导入时会解析状态根。公开仓库不携带开发账本，因此测试必须显式
+    # 绑定自己创建的临时项目，不能回落到源码根。
+    os.environ["KG_REPO"] = str(base)
+    (base / "ops" / "tasks").mkdir(parents=True)
+    (base / "ops" / "truth").mkdir(parents=True)
+    (base / "ops" / "tasks" / "inbox.jsonl").write_text("", encoding="utf-8")
+    (base / "ops" / "truth" / "ledger.jsonl").write_text("", encoding="utf-8")
     cd.RUNTIME = runtime
     cd.REAP_STATE = runtime / "reap_state.json"
     cd.LOG = runtime / "daemon.log"

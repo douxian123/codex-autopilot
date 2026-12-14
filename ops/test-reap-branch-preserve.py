@@ -72,10 +72,16 @@ def preserve_refs(repo):
 
 
 def main():
-    kg = load("kg_reap_preserve", "kgctl.py")
     base = Path(tempfile.mkdtemp(prefix="reap-branch-preserve-"))
-    # 刚建好的分支不因「创建宽限」被跳过——本条门禁测的是删除路径，不是判活。
+    # kgctl 导入时会解析状态根；公开仓库不携带开发账本，测试必须自包含。
     import os
+    os.environ["KG_REPO"] = str(base)
+    (base / "ops" / "tasks").mkdir(parents=True)
+    (base / "ops" / "truth").mkdir(parents=True)
+    (base / "ops" / "tasks" / "inbox.jsonl").write_text("", encoding="utf-8")
+    (base / "ops" / "truth" / "ledger.jsonl").write_text("", encoding="utf-8")
+    kg = load("kg_reap_preserve", "kgctl.py")
+    # 刚建好的分支不因「创建宽限」被跳过——本条门禁测的是删除路径，不是判活。
     os.environ["KG_REAP_CREATION_GRACE_H"] = "0"
     try:
         repo = make_repo(base)

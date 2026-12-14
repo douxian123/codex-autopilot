@@ -40,8 +40,6 @@ truthctl 管「这个项目现在到底是什么状态」。
   truthctl goal <summary|list|create|update|link|close>  跨项目长期目标（显式账本）
   truthctl synthesize          把决策/进展/问题/验收综合成 docs/PRODUCT_MAINLINE.md
   truthctl synthesize --if-changed  常驻自追踪用：内容无变化时不重写生成时间
-  truthctl constitution         从约束/候选/判断/书面宪法生成 docs/PROJECT_CONSTITUTION.md
-  truthctl constitution --if-changed  内容无变化时不重写生成时间
 
 add 的环境变量：
   KG_TRUTH_DETAIL KG_TRUTH_STATUS KG_TRUTH_LANE KG_TRUTH_FILES
@@ -92,7 +90,6 @@ import acceptance_criteria_compiler  # noqa: E402
 import closure_package  # noqa: E402
 import pm_decision  # noqa: E402
 import prd_evolution  # noqa: E402
-import project_constitution  # noqa: E402
 
 # 自包含安装下，绑定的项目写在插件 .mcp.json 里；显式 KG_REPO 优先。
 apply_plugin_env()
@@ -108,7 +105,6 @@ STATUS = REPO / 'docs' / 'PROJECT_STATUS.md'
 PRODUCT_STATE = TRUTH / 'product_state.json'
 JUDGMENTS = TRUTH / 'judgments.jsonl'
 PRODUCT_MAINLINE = REPO / 'docs' / 'PRODUCT_MAINLINE.md'
-PROJECT_CONSTITUTION = REPO / 'docs' / 'PROJECT_CONSTITUTION.md'
 
 
 def _kgctl_cmd() -> str:
@@ -1902,19 +1898,6 @@ def cmd_synthesize(args):
     else:
         print('产品主线内容未变化，保留原生成时间：%s'
               % PRODUCT_MAINLINE.relative_to(REPO))
-    rc = project_constitution.write_page(repo=str(REPO), if_changed=if_changed)
-    if rc:
-        sys.exit(rc)
-
-
-def cmd_constitution(args):
-    """从约束/候选/判断台账生成一页项目宪法；源台账坏则拒绝覆盖旧页。"""
-    if_changed = '--if-changed' in args
-    rc = project_constitution.write_page(repo=str(REPO), if_changed=if_changed)
-    if rc:
-        sys.exit(rc)
-
-
 def cmd_snapshot(args):
     ml = json.loads((TRUTH / 'mainline.json').read_text()) if (TRUTH / 'mainline.json').exists() else {}
     dec = list(_latest_by_id(_read(TRUTH / 'decisions.jsonl')).values())
@@ -2221,8 +2204,7 @@ CMDS = {'add': cmd_add, 'ls': cmd_ls, 'snapshot': cmd_snapshot, 'promote': cmd_p
         'constraints': cmd_constraints, 'retire': cmd_retire,
         'close': cmd_close, 'open': cmd_open, 'synthesize': cmd_synthesize,
         'accept': cmd_accept, 'goal': cmd_goal,
-        'closure-package': cmd_closure_package,
-        'constitution': cmd_constitution, 'identity': cmd_identity}
+        'closure-package': cmd_closure_package, 'identity': cmd_identity}
 
 if __name__ == '__main__':
     if len(sys.argv) < 2:
@@ -2234,5 +2216,5 @@ if __name__ == '__main__':
         print('命令：' + ' | '.join(['snapshot', 'ls', 'add', 'promote', 'route', 'lanes',
                                      'next', 'product', 'distill', 'constraints', 'retire',
                                      'close', 'open', 'synthesize', 'accept', 'goal',
-                                     'closure-package', 'constitution', 'identity']))
+                                     'closure-package', 'identity']))
         sys.exit(1)

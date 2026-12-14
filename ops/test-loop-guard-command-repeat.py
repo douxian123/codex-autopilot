@@ -14,10 +14,36 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GUARD = ROOT / "ops" / "guards" / "loop-guard.py"
 
-SPEC = importlib.util.spec_from_file_location("loop_guard_under_test", GUARD)
-guard = importlib.util.module_from_spec(SPEC)
-assert SPEC.loader is not None
-SPEC.loader.exec_module(guard)
+_state_fixture = None
+
+
+def _load_guard():
+    """Load the hook unit without requiring development ledgers in the source tree."""
+    global _state_fixture
+    _state_fixture = tempfile.TemporaryDirectory(prefix="loop-guard-state-")
+    root = Path(_state_fixture.name)
+    (root / "ops" / "tasks").mkdir(parents=True)
+    (root / "ops" / "truth").mkdir(parents=True)
+    (root / "ops" / "tasks" / "inbox.jsonl").write_text("", encoding="utf-8")
+    (root / "ops" / "truth" / "ledger.jsonl").write_text("", encoding="utf-8")
+    previous = {key: os.environ.get(key) for key in ("KG_REPO", "KG_TRUNK")}
+    os.environ["KG_REPO"] = str(root)
+    os.environ.pop("KG_TRUNK", None)
+    try:
+        spec = importlib.util.spec_from_file_location("loop_guard_under_test", GUARD)
+        module = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+        spec.loader.exec_module(module)
+        return module
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+guard = _load_guard()
 
 
 def check(cond: bool, msg: str, detail: object = "") -> None:
@@ -100,4 +126,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    finally:
+        _state_fixture.cleanup()

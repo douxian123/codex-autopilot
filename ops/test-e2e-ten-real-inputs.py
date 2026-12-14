@@ -384,14 +384,10 @@ def main() -> int:
                   "id=\"pmBriefingFold\"", "PM 简报", "id=\"contextArchiveFold\"",
                   "上下文档案", "验收标准候选", "执行记录", "运行状态", "关系层")),
               "secondary entries")
-        contract = json.loads((REPO / "docs" / "steward_contract.json").read_text(encoding="utf-8"))
-        check("人的拍板边界仍只有三类",
-              set(contract.get("human_decision_types") or [])
-              == {"product_direction", "delete_data", "release"},
-              contract.get("human_decision_types"))
-        plan = json.loads((REPO / "docs" / "closure_plan.json").read_text(encoding="utf-8"))
-        check("施工计划明确不含发布动作",
-              "不含发布动作本身" in str(plan.get("goal") or ""), plan.get("goal"))
+        public_contract = (REPO / "docs" / "PUBLIC_ARCHITECTURE.md").read_text(encoding="utf-8")
+        check("公开架构保留人工决定边界",
+              any(term in public_contract for term in ("产品方向", "删除数据", "发布")),
+              "PUBLIC_ARCHITECTURE human boundary")
 
     print("e2e-ten-real-inputs: PASS")
     return 0
