@@ -8,6 +8,7 @@
 """
 
 import os
+import importlib
 import json
 import shutil
 import subprocess
@@ -87,8 +88,18 @@ def main():
     # 机器上都稳定通过，探活打网络会让断言随上游抖动而假失败。探活本身的行为由
     # test_model_channel_identity_and_dead_channel_fallback 用 mock 精确锁住。
     os.environ.setdefault("KG_MODEL_PROBE", "off")
+    saved_env = {
+        key: os.environ.get(key)
+        for key in ("KG_REPO", "KG_TRUNK", "KG_TRUTH_ID_STATE_ROOT")
+    }
     with tempfile.TemporaryDirectory(prefix="codex-autopilot-selftest-") as tmp:
         root = Path(tmp)
+        # 源码仓库不再携带运行账本；在起第一组子进程之前先准备一个临时空白项目，
+        # 让所有会导入 kgctl 的门禁都有明确状态根，而不是意外落到源码目录。
+        selftest_state = root / "selftest-state"
+        _make_state_root(selftest_state)
+        os.environ["KG_REPO"] = str(selftest_state)
+        os.environ["KG_TRUNK"] = str(selftest_state)
         # 子进程里的编号高水位必须落在本次临时根；否则会写宿主目录，
         # 或在上一组临时目录删除后继续指向失效路径。
         os.environ["KG_TRUTH_ID_STATE_ROOT"] = str(root / "truth-ids")
@@ -112,10 +123,6 @@ def main():
         # 多个会话同时启动 tsc / Vite build / Playwright 会把交互编辑与
         # 视频导出挤进 swap。准入器只延后新的重验证，不终止已有工作。
         run([sys.executable, str(OPS / "test-resource-admission.py")],
-            cwd=str(OPS.parent), check=True)
-        # launchd 直接执行的入口必须只是转发：它不在任何不可变版本目录里，
-        # 一旦有人在里面写实现，就会和 releases 里的实现各自腐烂。
-        run([sys.executable, str(OPS / "test-reap-entry-forwards.py")],
             cwd=str(OPS.parent), check=True)
         # 回收日志不许把「演练」和「没删掉」说成「已回收」。2026-11-11 实测：
         # `disk_reap.py --dry-run` 会把「会回收」写进生产 daemon.log，而现场还在
@@ -156,7 +163,6 @@ def main():
         # 并由 `test-gate-registration.py` 锁住「不许再有漏网的门禁」。
         standalone_guards = (
             "test-reap-zstd-path.py",
-            "test-repoint-interval.py",
             "test-snapshot-clone-prune.py",
             "test-runtime-truthctl-selection.py",
             "test-runtime-install-contract.py",
@@ -170,11 +176,8 @@ def main():
             "test-exec-lifecycle.py",
             "test-wake-resume.py",
             "test-authorized-followup.py",
-            "test-steward-contract.py",
             "test-runtime-freshness.py",
-            "test-closure-plan.py",
             "test-context-archive.py",
-            "test-project-constitution.py",
             "test-stale-worktree-map.py",
             "test-stale-resolve-worktree-registration.py",
             "test-resolve-truth-baseline.py",
@@ -194,17 +197,24 @@ def main():
             "test-panel-no-html-fallback.py",
             "test-binding-recovery-action.py",
             "test-binding-drift.py",
-            "test-research-adoption.py",
+            "test-dynamic-acceptance-scope.py",
             "test-specialized-acceptance-executors.py",
             "test-central-command-followup-contract.py",
-            "test-full-prd-audit.py",
             "test-collect-pre-acceptance-evidence.py",
-            "test-loop-guard-command-repeat.py",
         )
         for guard in standalone_guards:
             print(f"  run  {guard}", flush=True)
             run([sys.executable, str(OPS / guard)],
                 cwd=str(OPS.parent), check=True)
+        # 前面的夹具会临时改写父进程的 KG_REPO；后续门禁必须显式回到本次
+        # selftest 的临时状态根。公开源码不再携带运行账本，清空变量会让
+        # 子进程导入 kgctl 时直接 fail-closed。
+        rebound_env = os.environ.copy()
+        rebound_env["KG_REPO"] = str(selftest_state)
+        rebound_env["KG_TRUNK"] = str(selftest_state)
+        rebound_env["KG_TRUTH_ID_STATE_ROOT"] = str(root / "truth-ids")
+        run([sys.executable, str(OPS / "test-loop-guard-command-repeat.py")],
+            cwd=str(OPS.parent), check=True, env=rebound_env)
         # 真相同步的两条现场根因（2026-11-16 守护重启后第一拍实测）：
         #   ① 被误提交进版本库的 `data/*.db-wal` 一 checkpoint 就留下 ` D`，从此每拍
         #      都挡住真相层推送，路由结果永远推不上 main；
@@ -273,21 +283,6 @@ def main():
         # 再生目录里被人改过的文件、以及真代码改动一律照旧 fail-closed。
         run([sys.executable, str(OPS / "test-reap-stripped-evidence-not-blocking.py")],
             cwd=str(OPS.parent), check=True)
-        # launchd 入口新鲜度：同一类病一共 6 条（disk-reap 只是其中一条）。
-        # 这些脚本原来散在 ~/.codex-guard/ 这类「没有版本、没人升级」的位置，
-        # 发版之后它们还在跑几周前的代码。门禁要求：要么住在版本目录里，
-        # 要么是登记过的薄转发。单测用假 HOME 造现场，不碰真实 launchd。
-        run([sys.executable, str(OPS / "test-launchd-entry-freshness.py")],
-            cwd=str(OPS.parent), check=True)
-        # 版本化 HyAPI 入口后，密钥不能进仓库：缺本地密钥时 repoint 必须
-        # fail closed，绝不把 plist 改成「路径新鲜但立刻 SystemExit」。
-        run([sys.executable, str(OPS / "test-launchd-repoint-secrets.py")],
-            cwd=str(OPS.parent), check=True)
-        # 改指 managed 任务时必须保留常驻参数：2026-10-27 真实事故是
-        # `--loop --interval 15 --max-land 3` 被抹成只剩脚本路径，launchd
-        # 直接 exec 一个 .py，守护进程静默停摆，而改指脚本照样打印「✓」。
-        run([sys.executable, str(OPS / "test-repoint-managed-args.py")],
-            cwd=str(OPS.parent), check=True)
         # hooks 看门狗不许「非空即通过」：2026-11-15 实测到，只要 hooks 是
         # dict，install-resource-hooks.py 就会往里追加条目，于是「丢了 Stop」
         # 的坏文件会被判成挂载正常 → Stop 熔断永远不恢复 → 所有对话裸奔空转。
@@ -318,8 +313,6 @@ def main():
             cwd=str(OPS.parent), check=True)
         # 动态验收范围必须先裁剪本次最小充分检查集；确认落盘边界与未映射风险
         # 阻断也必须进入总闸，避免新能力只在单独运行时才受保护。
-        run([sys.executable, str(OPS / "test-dynamic-acceptance-scope.py")],
-            cwd=str(OPS.parent), check=True)
         run([sys.executable, str(OPS / "test-generate-acceptance-scope-tool.py")],
             cwd=str(OPS.parent), check=True)
         # 复核截图必须由人点确认、只追加附件、失败时不写假路径。
@@ -527,6 +520,34 @@ def main():
         # the actual local-main advance.
         sys.path.insert(0, str(OPS))
         import kgctl as _kgctl
+        # 子进程刚在临时状态根里跑过；父进程直接 import 时必须切回同一现场，
+        # 否则 KG_REPO 会从真实开发仓库解析，后续 land 夹具不再隔离。
+        _saved_repo = os.environ.get("KG_REPO")
+        _saved_trunk = os.environ.get("KG_TRUNK")
+        _saved_truth = os.environ.get("KG_TRUTH_ID_STATE_ROOT")
+        os.environ["KG_REPO"] = str(repo)
+        os.environ["KG_TRUNK"] = str(trunk)
+        os.environ["KG_TRUTH_ID_STATE_ROOT"] = str(root / "truth-ids")
+        try:
+            _kgctl = importlib.reload(_kgctl)
+        except Exception:
+            os.environ.pop("KG_REPO", None)
+            os.environ.pop("KG_TRUNK", None)
+            os.environ.pop("KG_TRUTH_ID_STATE_ROOT", None)
+            raise
+        finally:
+            if _saved_repo is None:
+                os.environ.pop("KG_REPO", None)
+            else:
+                os.environ["KG_REPO"] = _saved_repo
+            if _saved_trunk is None:
+                os.environ.pop("KG_TRUNK", None)
+            else:
+                os.environ["KG_TRUNK"] = _saved_trunk
+            if _saved_truth is None:
+                os.environ.pop("KG_TRUTH_ID_STATE_ROOT", None)
+            else:
+                os.environ["KG_TRUTH_ID_STATE_ROOT"] = _saved_truth
         if not _kgctl._is_network_unreachable(
                 "fatal: unable to access: Failed to connect to 127.0.0.1 port 9674"):
             raise AssertionError("网络不可达没有被识别为可离线收口")
@@ -714,6 +735,12 @@ def main():
     print("selftest ok: 干净分支可入队；带冲突标记的分支被 queue 排除且 land 拒绝。")
     print("selftest ok: 冲突路径落在被 ignore 目录时，converge 不残留半合并且可重跑。")
     print("selftest ok: 收拢分支不被当源分支喂回收拢；main 漂移后 id 粘住；孤儿收拢的半合并被清掉。")
+    for key, value in saved_env.items():
+        if value is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = value
+
 
 
 def test_replan():
@@ -998,41 +1025,55 @@ def _test_resolve(root):
 
 def test_resolve_gate_failure_surfaces_stderr():
     """land 把真实失败写在 stderr 时，resolve 任务不能再留下空门禁结果。"""
-    spec = spec_from_file_location("kgctl_under_test", KGCTL)
-    kgctl_module = module_from_spec(spec)
-    spec.loader.exec_module(kgctl_module)
-    rec = {
-        "slug": "stderr-surface",
-        "branch": "codex/stderr-surface",
-        "resolve_branch": "codex/resolve-stderr-surface",
-        "worktree": "/tmp/codex-autopilot-resolve-stderr-surface",
-    }
-    real_run = kgctl_module.proc_run
-    real_write_record = kgctl_module._write_resolve_record
-    real_write_task_md = kgctl_module._write_resolve_task_md
-    stdout = StringIO()
-    try:
-        kgctl_module.proc_run = lambda *args, **kwargs: subprocess.CompletedProcess(
-            args=args[0],
-            returncode=1,
-            stdout="partial land output\n",
-            stderr="fatal: another land operation owns the lock\n",
-        )
-        kgctl_module._write_resolve_record = lambda record: None
-        kgctl_module._write_resolve_task_md = lambda record: None
-        with redirect_stdout(stdout):
-            kgctl_module._resolve_land(rec, Path(rec["worktree"]))
-    finally:
-        kgctl_module.proc_run = real_run
-        kgctl_module._write_resolve_record = real_write_record
-        kgctl_module._write_resolve_task_md = real_write_task_md
+    from unittest import mock
 
-    combined = stdout.getvalue() + rec.get("gate_output", "")
-    if rec.get("status") != "gate_fail":
-        raise AssertionError(f"模拟失败后状态不对: {rec.get('status')}")
-    for expected in ("partial land output", "fatal: another land operation owns the lock"):
-        if expected not in combined:
-            raise AssertionError(f"resolve 门禁结果漏掉 {expected!r}: {combined!r}")
+    with tempfile.TemporaryDirectory(prefix="kgctl-stderr-surface-") as tmp:
+        state = Path(tmp) / "state"
+        _make_state_root(state)
+        (state / "ops" / "central.config.json").write_text("{}\n", encoding="utf-8")
+        if str(OPS) not in sys.path:
+            sys.path.insert(0, str(OPS))
+        with mock.patch.dict(os.environ, {
+            "KG_REPO": str(state),
+            "KG_TRUNK": str(Path(tmp) / "trunk"),
+        }):
+            spec = spec_from_file_location("kgctl_under_test", KGCTL)
+            kgctl_module = module_from_spec(spec)
+            spec.loader.exec_module(kgctl_module)
+            rec = {
+                "slug": "stderr-surface",
+                "branch": "codex/stderr-surface",
+                "resolve_branch": "codex/resolve-stderr-surface",
+                "worktree": str(Path(tmp) / "wt"),
+            }
+            real_run = kgctl_module.proc_run
+            real_write_record = kgctl_module._write_resolve_record
+            real_write_task_md = kgctl_module._write_resolve_task_md
+            stdout = StringIO()
+            try:
+                kgctl_module.proc_run = lambda *args, **kwargs: subprocess.CompletedProcess(
+                    args=args[0],
+                    returncode=1,
+                    stdout="partial land output\n",
+                    stderr="fatal: another land operation owns the lock\n",
+                )
+                kgctl_module._write_resolve_record = lambda record: None
+                kgctl_module._write_resolve_task_md = lambda record: None
+                with redirect_stdout(stdout):
+                    kgctl_module._resolve_land(rec, Path(rec["worktree"]))
+            finally:
+                kgctl_module.proc_run = real_run
+                kgctl_module._write_resolve_record = real_write_record
+                kgctl_module._write_resolve_task_md = real_write_task_md
+
+            combined = stdout.getvalue() + rec.get("gate_output", "")
+            if rec.get("status") != "gate_fail":
+                raise AssertionError(f"模拟失败后状态不对: {rec.get('status')}")
+            for expected in ("partial land output",
+                             "fatal: another land operation owns the lock"):
+                if expected not in combined:
+                    raise AssertionError(
+                        f"resolve 门禁结果漏掉 {expected!r}: {combined!r}")
 
     print("selftest ok: resolve 落盘失败会同时保留 stdout/stderr，不再留下空门禁原因。")
 
@@ -1561,12 +1602,10 @@ def test_installer():
         "install.sh 缺少「安装时主动刷新资源准入 hook」这一步"
     assert "资源准入 hook 安装失败" in _install_src, \
         "资源准入 hook 安装失败时没有明确中止安装"
-    assert "migrate_local_secrets\ninstall_local_integrations" in _install_src, \
-        "本地密钥迁移必须先于 launchd / hooks 改指，否则新脚本会因缺密钥失败"
     assert "本机集成按默认策略跳过" in _install_src, \
         "install.sh 缺少默认零本机副作用的明确提示"
-    assert "--enable-local-guards" in _install_src and "--migrate-local-secrets" in _install_src, \
-        "install.sh 缺少本机 guards / 密钥迁移的独立 opt-in 开关"
+    assert "--enable-local-guards" in _install_src, \
+        "install.sh 缺少本机资源准入 hook 的独立 opt-in 开关"
     installed_version = _installed_version()
     release_path = f"./plugins/codex-autopilot/releases/{installed_version}"
     with tempfile.TemporaryDirectory(prefix="autopilot-install-test-") as tmp:
@@ -1640,13 +1679,11 @@ def test_installer():
             for rel in [guard_entry["script"], *(guard_entry.get("siblings") or [])]:
                 assert (release / rel).is_file(), (
                     f"发布版本缺少 launchd 登记脚本 {rel}（{_label}）")
-        for required in ("ops/guards/repoint_launchd.py",
-                         "ops/guards/hyapi_secrets.py",
-                         "docs/steward_contract.json",
-                         "docs/closure_plan.json",
-                         "docs/ARCHITECTURE_STEWARDS.md",
-                         "docs/PROJECT_GLOBAL_RULES.md"):
-            assert (release / required).is_file(), f"发布版本缺少 {required}"
+        for required in ("docs/PUBLIC_ARCHITECTURE.md",
+                         "docs/BETA_LOCAL_TRIAL.md",
+                         "docs/PREVIEW.md",
+                         "docs/experience/panel-renderer-contract.json"):
+            assert (release / required).is_file(), f"发布版本缺少公开文档 {required}"
         # 公开 beta 默认只装插件主链：不写 hook、不写 launchd、不碰密钥。
         assert not (home / ".codex" / "hooks" / "resource-admission.py").exists(), \
             "默认安装擅自落地了资源准入 hook"
@@ -1884,6 +1921,60 @@ def test_installer_requires_clean_source():
             f"release 换代没有继承来源提交：{proven_meta}"
 
     print("selftest ok: 不可变安装记录唯一来源提交，拒绝 dirty/不可追溯发布，并允许带真实元数据的 release 换代。")
+
+
+def test_installer_seeds_blank_project_history():
+    """新项目只得到空白安装种子，不继承自动挡仓库自己的运行历史。"""
+    import json as _json
+    import shutil
+
+    installed_version = _installed_version()
+    with tempfile.TemporaryDirectory(prefix="autopilot-seed-isolation-") as tmp:
+        root = Path(tmp)
+        source = root / "source"
+        shutil.copytree(OPS.parent, source, ignore=shutil.ignore_patterns(".git", ".build"))
+        _make_state_root(source)
+        source_install = source / "install.sh"
+        run(["git", "init", "-q", "-b", "main", str(source)])
+        run(["git", "-C", str(source), "config", "user.email", "selftest@example.invalid"])
+        run(["git", "-C", str(source), "config", "user.name", "Autopilot Selftest"])
+        run(["git", "-C", str(source), "add", "."])
+        run(["git", "-C", str(source), "commit", "-qm", "fixture"])
+
+        project = root / "consumer-project"
+        project.mkdir()
+        run(["git", "init", "-q", "-b", "main", str(project)])
+        run(["git", "-C", str(project), "config", "user.email", "selftest@example.invalid"])
+        run(["git", "-C", str(project), "config", "user.name", "Autopilot Selftest"])
+        (project / ".gitkeep").write_text("", encoding="utf-8")
+        run(["git", "-C", str(project), "add", "."])
+        run(["git", "-C", str(project), "commit", "-qm", "empty project"])
+
+        trunk = root / "source-trunk"
+        run(["git", "-C", str(source), "worktree", "add", "-q", "--detach",
+             str(trunk), "main"])
+        home = root / "home"
+        home.mkdir()
+        env = os.environ.copy()
+        env["HOME"] = str(home)
+        result = run(["bash", str(source_install), "--trunk", str(trunk),
+                      "--no-companion", str(project)],
+                     env=env, check=False)
+        if result.returncode:
+            raise AssertionError(f"空白项目安装失败:\n{result.stdout}\n{result.stderr}")
+
+        for rel in ("ops/truth/ledger.jsonl", "ops/truth/progress.jsonl"):
+            content = (project / rel).read_text(encoding="utf-8")
+            assert content == "\n", f"{rel} 继承了开发仓库历史：{content[:200]!r}"
+        lanes = _json.loads((project / "ops/tasks/lanes.json").read_text(encoding="utf-8"))
+        assert len(lanes.get("lanes") or []) == 4, "新项目没有初始化固定泳道"
+        install_state = _json.loads(
+            (home / "plugins/codex-autopilot/install-state.json").read_text(
+                encoding="utf-8"))
+        assert install_state["version"] == installed_version
+        assert not (project / "CONTEXT.md").exists(), "安装种子带入了开发交接文档"
+
+    print("selftest ok: 新项目安装只写空白种子，不继承开发仓库历史。")
 
 
 def test_installer_shell_portability():
@@ -2362,11 +2453,6 @@ def test_release_contract_includes_pm_briefing_and_acceptance_screenshots():
         "daemon 每拍巡检没有接路线复核状态机"
     assert "route_review.current" in (root / "ops" / "central_mcp.py").read_text(
         encoding="utf-8"), "面板数据层没有读取路线复核状态"
-    architecture = (root / "docs" / "ARCHITECTURE_STEWARDS.md").read_text(encoding="utf-8")
-    for needle in ("为什么这不是人类岗位分工", "execute / control / evaluate",
-                   "「最优」只能是可证伪的闭环", "不是「自动把路线调回最优」",
-                   "异常发现 → 自动复测 → 恢复或持续待复核"):
-        assert needle in architecture, f"架构文档缺少约束：{needle}"
     print(f"selftest ok: 发布包包含 PM 简报、验收标准候选与截图通道，版本 {version}。")
 
 
@@ -2398,21 +2484,24 @@ def test_public_beta_docs_match_release_tags():
     assert all(tag == published for tag in links), (
         f"公开 beta 链接混入了非当前版本：{links}，公开版本={published}")
 
-    for needle in ("怎么确认多管家真的加载了", "状态条", "API key 与 ChatGPT 订阅有什么区别",
-                   "included usage / credits", "这不是要你选 8 个机器人"):
+    for needle in ("验证入口", "render_autopilot_panel", "当前能力范围",
+                   "自动执行默认关闭", "模型与账号"):
         assert needle in beta_text, f"BETA_LOCAL_TRIAL.md 缺少普通用户入口说明：{needle}"
     setup = root / "plugin" / "skills" / "setup" / "SKILL.md"
     if setup.is_file():
         setup_text = setup.read_text(encoding="utf-8")
-        assert "多管家是否加载" in setup_text and "状态条" in setup_text, \
-            "setup 入门没有说明怎么看多管家加载状态"
+        assert "原生面板出现" in setup_text and "render_autopilot_panel" in setup_text, \
+            "setup 入门没有说明怎么验证原生面板入口"
+        assert "八个名字" not in setup_text and "八个机器人" not in setup_text, \
+            "setup 入门不应暴露内部责任视图清单"
 
     source_version = _installed_version()
     if source_version != published:
-        assert source_version in beta_text, "源码候选版本没有在公开文档里说明"
-        assert any(note in beta_text for note in (
-            "尚未打公开 tag", "没有公开 prerelease", "未发布")), (
-            f"源码版本 {source_version} 未明确标为未公开候选")
+        expected_candidate = (
+            f"仓库源码候选为 `{source_version}`，尚未打公开 tag；"
+            f"公开安装入口仍为 `.{published.rsplit('.', 1)[-1]}`。")
+        assert expected_candidate in beta_text, (
+            f"源码版本 {source_version} 未明确区分为未公开候选")
         assert f"git clone --branch v{source_version}" not in beta_text, (
             "未发布候选被写成用户安装入口")
         assert f"releases/tag/v{source_version}" not in beta_text, (
@@ -3813,7 +3902,7 @@ def test_native_thread_title_contract():
 
     unsafe = central_mcp._native_thread_prompt(
         {"id": "L-0002", "lane": "arch / gate", "title": "边界"},
-        "正文", "/Users/danta/Documents/Codex/codex-autopilot")
+        "正文", "/Users/example/workspace/codex-autopilot")
     assert unsafe.startswith("[AP][ca][archgate] L-0002 · 边界\n\n"), unsafe
 
     fallback = central_mcp._native_thread_prompt({}, "正文", "")
@@ -4457,7 +4546,7 @@ def test_auto_exec():
             "if [ \"$n\" = \"1\" ]; then\n"
             "  echo 'ERROR: Reconnecting... 5/5'\n"
             "  echo 'ERROR: unexpected status 502 Bad Gateway: Unknown error, url: "
-            "http://127.0.0.1:15721/v1/responses'\n"
+            "http://127.0.0.1:8080/v1/responses'\n"
             "  exit 1\n"
             "fi\n"
             "printf 'fake codex\\n' > \"$wt/fake.txt\"\n"
@@ -4476,7 +4565,7 @@ def test_auto_exec():
             "done\n"
             "printf 'partial\\n' > \"$wt/partial.txt\"\n"
             "echo 'ERROR: unexpected status 502 Bad Gateway: Unknown error, url: "
-            "http://127.0.0.1:15721/v1/responses'\n"
+            "http://127.0.0.1:8080/v1/responses'\n"
             "exit 1\n", encoding="utf-8")
         path.chmod(0o755)
         return path
@@ -4511,7 +4600,7 @@ def test_auto_exec():
         path.write_text(
             "#!/bin/sh\n"
             "echo 'ERROR: unexpected status 502 Bad Gateway: Unknown error, url: "
-            "http://127.0.0.1:15721/v1/responses'\n"
+            "http://127.0.0.1:8080/v1/responses'\n"
             "sleep 30\n"
             "exit 0\n", encoding="utf-8")
         path.chmod(0o755)
@@ -4820,7 +4909,7 @@ def test_auto_exec():
             "cfg": daemon_h.auto_exec_config(), "repo": str(repo_h),
             "branch": branch_h, "worktree": str(wt_h),
             "log": str(home_h / "exec" / "recover.log"),
-            "model": "aibvv@deepseek-v4.1-flash", "recover": True,
+            "model": "provider-a@deepseek-v4.1-flash", "recover": True,
             "result": {"id": "L-0001", "branch": branch_h,
                        "worktree": str(wt_h)}}}}
         hydrated = daemon_h._hydrate_exec_jobs(stale_jobs)
@@ -4850,7 +4939,7 @@ def test_auto_exec():
                 f"_changed_paths 解析 porcelain 首行有误（前导空格被吞）: {got}")
 
         # --- 基础设施抖动 vs 需求做不出来：502 日志文本判定为可重试，并在同一 worktree 重跑 ---
-        # L-0055 的现场原文就是模型代理 127.0.0.1:15721 的瞬时 502 + Transport channel
+        # 回归日志覆盖本地模型代理的瞬时 502 + Transport channel
         # closed；这类失败不该被记成 codex_exit_1 永久暂缓。
         probe = base / "probe-infra.log"
         probe.write_text(
@@ -4858,7 +4947,7 @@ def test_auto_exec():
             "ERROR: rmcp::transport::worker: worker quit with fatal: Transport channel closed,"
             ' when UnexpectedServerResponse("HTTP 502: ")\n'
             "ERROR: unexpected status 502 Bad Gateway: Unknown error, url: "
-            "http://127.0.0.1:15721/v1/responses\n", encoding="utf-8")
+            "http://127.0.0.1:8080/v1/responses\n", encoding="utf-8")
         quiet_log = base / "probe-clean.log"
         quiet_log.write_text("需求已实现，验证通过\n", encoding="utf-8")
 
@@ -5160,7 +5249,7 @@ def test_exec_model_balance_fallback():
         probe = Path(tmp) / "403.log"
         probe.write_text(
             "ERROR: unexpected status 403 Forbidden: insufficient balance, url: "
-            "http://127.0.0.1:15721/v1/responses\n", encoding="utf-8")
+            "http://127.0.0.1:8080/v1/responses\n", encoding="utf-8")
         if not central_daemon.classify_exec_model_fallback(probe):
             raise AssertionError("403 insufficient balance 没有被识别为模型通道额度失败")
         probe.write_text(
@@ -5171,10 +5260,10 @@ def test_exec_model_balance_fallback():
             raise AssertionError("slow_model 重试后的旧 403 仍被误判为当前失败")
         probe.write_text(
             "ERROR: unexpected status 403 Forbidden: insufficient balance, url: "
-            "http://127.0.0.1:15721/v1/responses\n", encoding="utf-8")
-        job = {"model": "aibvv@deepseek-v4.1-flash"}
-        cfg = {"fast_model": "aibvv@deepseek-v4.1-flash",
-               "slow_model": "ok8888@deepseek-v4.1-flash"}
+            "http://127.0.0.1:8080/v1/responses\n", encoding="utf-8")
+        job = {"model": "provider-a@deepseek-v4.1-flash"}
+        cfg = {"fast_model": "provider-a@deepseek-v4.1-flash",
+               "slow_model": "provider-b@deepseek-v4.1-flash"}
         if not central_daemon._should_fallback_to_slow_model(job, cfg, probe):
             raise AssertionError("fast 通道欠费后没有切到 slow_model")
         job["model"] = cfg["slow_model"]
@@ -5201,7 +5290,7 @@ def test_model_channel_identity_and_dead_channel_fallback():
     """fast/slow 配成同一条死通道时，降级不许变成空操作；全死则本拍不派活。
 
     2026-10-27 事故：central.config.json 的 fast_model 与 slow_model 都是
-    ok8888@deepseek-v4.1-flash（后台订阅已到期）。旧判据 `job["model"] != slow_model`
+    provider-b@deepseek-v4.1-flash（该通道不可用）。旧判据 `job["model"] != slow_model`
     恒为 False，于是「降级」什么也不做，每条任务撞 403 SUBSCRIPTION_NOT_FOUND 之后
     被记成 codex_exit_1 永久封死 —— 机器心跳照跑，产出为零，用户只能清一轮。
     """
@@ -5216,12 +5305,12 @@ def test_model_channel_identity_and_dead_channel_fallback():
     import central_daemon
     importlib.reload(central_daemon)
 
-    dead = "ok8888@deepseek-v4.1-flash"
-    alive = "aibvv@deepseek-v4.1-flash"
+    dead = "provider-b@deepseek-v4.1-flash"
+    alive = "provider-a@deepseek-v4.1-flash"
 
     # --- 通道身份按 @ 前的 provider 判，不按整串模型名 -------------------
-    assert central_daemon._channel_key(dead) == "ok8888"
-    assert central_daemon._channel_key(alive) == "aibvv"
+    assert central_daemon._channel_key(dead) == "provider-b"
+    assert central_daemon._channel_key(alive) == "provider-a"
     assert central_daemon._channel_key(alive) != central_daemon._channel_key(dead)
     assert central_daemon._model_family(dead) == "deepseek-v4.1-flash"
 
@@ -5229,13 +5318,15 @@ def test_model_channel_identity_and_dead_channel_fallback():
         logp = Path(tmp) / "403.log"
         logp.write_text(
             "ERROR: unexpected status 403 Forbidden: {\"code\":\"SUBSCRIPTION_NOT_FOUND\"}, "
-            "url: http://127.0.0.1:15721/v1/responses\n", encoding="utf-8")
+            "url: http://127.0.0.1:8080/v1/responses\n", encoding="utf-8")
         assert central_daemon.classify_exec_model_fallback(logp)
 
         cfg_same = {"fast_model": dead, "slow_model": dead}
 
         # 场景 A：fast == slow 但存在别的活通道 -> 必须切到「不同通道」
-        with mock.patch.object(central_daemon, "_probe_model",
+        with mock.patch.dict(
+                os.environ, {"KG_MODEL_FALLBACK_ORDER": "provider-a"}), \
+             mock.patch.object(central_daemon, "_probe_model",
                                side_effect=lambda m: m != dead), \
              mock.patch.object(central_daemon, "_model_catalog_slugs", return_value=[]):
             nxt = central_daemon._next_fallback_model(cfg_same, dead)
@@ -5252,7 +5343,9 @@ def test_model_channel_identity_and_dead_channel_fallback():
                 raise AssertionError("降级过的任务又被判定可以再降级（无限循环风险）")
 
         # 场景 B：所有通道都探活失败 -> 本拍不派活，且明确不是「需求做不出来」
-        with mock.patch.object(central_daemon, "_probe_model", return_value=False), \
+        with mock.patch.dict(
+                os.environ, {"KG_MODEL_FALLBACK_ORDER": "provider-a"}), \
+             mock.patch.object(central_daemon, "_probe_model", return_value=False), \
              mock.patch.object(central_daemon, "_model_catalog_slugs", return_value=[]):
             job = {"model": dead}
             if central_daemon._should_fallback_to_slow_model(job, cfg_same, logp):
@@ -5369,8 +5462,8 @@ def test_model_routes_are_user_facing_not_decorative():
 def test_relaunch_never_reuses_dead_channel():
     """每一次真起会话（含重试重挂）都必须重新确认通道活着。
 
-    2026-10-27 现场：装好修复、探活已经改派 aibvv 之后，live 上仍然出现
-    `codex exec ... -m ok8888@deepseek-v4.1-flash` 的进程 —— 因为重试重挂走的是
+    回归：探活已经改派健康通道后，运行中的任务仍可能保留
+    `codex exec` 的旧模型参数，因为重试重挂走的是
     `_exec_command(job)`，用的是 job 里缓存的旧模型名，绕过了派发口的探活。
     结果一条死通道能在 6 次重试里再烧 6 遍 403。
     """
@@ -5385,8 +5478,8 @@ def test_relaunch_never_reuses_dead_channel():
     import central_daemon
     importlib.reload(central_daemon)
 
-    dead = "ok8888@deepseek-v4.1-flash"
-    alive = "aibvv@deepseek-v4.1-flash"
+    dead = "provider-b@deepseek-v4.1-flash"
+    alive = "provider-a@deepseek-v4.1-flash"
     job = {
         "id": "L-9200", "item": {"id": "L-9200", "kind": "bug", "title": "t"},
         "cfg": {"fast_model": dead, "slow_model": dead, "reasoning_effort": "medium",
@@ -5394,7 +5487,8 @@ def test_relaunch_never_reuses_dead_channel():
         "worktree": "/tmp", "codex": ["codex"], "model": dead,
     }
     # main() 里为了离线可跑把探活整体关了；本用例验的正是「探活开着时」的行为。
-    with mock.patch.dict(os.environ, {"KG_MODEL_PROBE": "on"}), \
+    with mock.patch.dict(os.environ, {
+            "KG_MODEL_PROBE": "on", "KG_MODEL_FALLBACK_ORDER": "provider-a"}), \
          mock.patch.object(central_daemon, "_probe_model",
                            side_effect=lambda m: m != dead), \
          mock.patch.object(central_daemon, "_model_catalog_slugs", return_value=[]):
@@ -5469,10 +5563,10 @@ def test_exec_model_fallback_relaunch_is_async():
         job = {
             "id": rid, "item": {"id": rid, "kind": "bug", "title": "test"},
             "cfg": {"timeout": 10, "retries": 0,
-                    "fast_model": "aibvv@deepseek-v4.1-flash",
-                    "slow_model": "ok8888@deepseek-v4.1-flash"},
+                    "fast_model": "provider-a@deepseek-v4.1-flash",
+                    "slow_model": "provider-b@deepseek-v4.1-flash"},
             "repo": str(repo), "worktree": str(wt), "branch": "codex/test",
-            "log": str(log_path), "model": "aibvv@deepseek-v4.1-flash",
+            "log": str(log_path), "model": "provider-a@deepseek-v4.1-flash",
             "proc": FinishedProc(), "pid": 111, "detached": True,
             "result": {"id": rid},
         }
@@ -5485,7 +5579,7 @@ def test_exec_model_fallback_relaunch_is_async():
 
         assert results and results[0].get("outcome") == "relaunched", results
         assert rid in workers["exec_jobs"], workers
-        assert job["pid"] == 222 and job["model"].startswith("ok8888@"), job
+        assert job["pid"] == 222 and job["model"].startswith("provider-b@"), job
     print("selftest ok: 额度 fallback 异步重挂 worker，不阻塞其余并发槽位派发。")
 
 
@@ -5525,8 +5619,8 @@ def test_parallel_exec_slots():
                 "build": {"cmd": "", "cwd": "."}, "verify": [],
                 "auto_exec": {"enabled": True, "max_workers": slots,
                               "max_per_cycle": slots,
-                              "fast_model": "aibvv@deepseek-v4.1-flash",
-                              "slow_model": "ok8888@deepseek-v4.1-flash"}}), encoding="utf-8")
+                              "fast_model": "provider-a@deepseek-v4.1-flash",
+                              "slow_model": "provider-b@deepseek-v4.1-flash"}}), encoding="utf-8")
             run(["git", "init", "-q", "-b", "main", str(repo)])
             git(repo, "config", "user.email", "selftest@example.invalid")
             git(repo, "config", "user.name", "Autopilot Selftest")
@@ -5951,9 +6045,16 @@ with mock.patch.object(kgctl, "proc_run", return_value=GrepNoMatch()):
         "rc=1 是『没匹配到』，必须继续视为干净"
 print("child-ok")
 """
-    clean = {k: v for k, v in os.environ.items() if not k.startswith("KG_")}
-    probe = _sp.run([sys.executable, "-c", script, str(ops)],
-                    capture_output=True, text=True, env=clean, cwd=str(ops.parent))
+    # 公开源码不再自带 ops/tasks 和 ops/truth，子进程必须显式绑定本次临时状态根；
+    # 无状态根时 kgctl 仍应 fail-closed，不能靠清空绑定绕过这条约束。
+    with tempfile.TemporaryDirectory(prefix="autopilot-git-scan-") as tmp:
+        state = Path(tmp)
+        _make_state_root(state)
+        clean = dict(os.environ)
+        clean["KG_REPO"] = str(state)
+        clean["KG_TRUNK"] = str(state)
+        probe = _sp.run([sys.executable, "-c", script, str(ops)],
+                        capture_output=True, text=True, env=clean, cwd=str(ops.parent))
     assert "child-ok" in (probe.stdout or ""), (
         "kgctl 超时 fail-closed 断言失败：\n"
         + (probe.stdout or "")[-500:] + (probe.stderr or "")[-900:])
@@ -6331,8 +6432,8 @@ def test_resolve_exec_parallel():
         (repo / "ops" / "central.config.json").write_text(_json.dumps({
             "build": {"cmd": "", "cwd": "."}, "verify": [],
             "auto_exec": {"enabled": True, "max_workers": 2,
-                          "fast_model": "aibvv@deepseek-v4.1-flash",
-                          "slow_model": "ok8888@deepseek-v4.1-flash"}}), encoding="utf-8")
+                          "fast_model": "provider-a@deepseek-v4.1-flash",
+                          "slow_model": "provider-b@deepseek-v4.1-flash"}}), encoding="utf-8")
         (home / "control.json").write_text(_json.dumps({
             "auto_exec": True, "paused": False}), encoding="utf-8")
         run(["git", "init", "-q", "-b", "main", str(repo)])
@@ -6427,7 +6528,7 @@ def test_resolve_exec_parallel():
         job = jobs["resolve:light"]
         assert job["branch"] == "codex/resolve-light", job
         assert Path(job["worktree"]).resolve() == wt.resolve(), job
-        assert job["model"] == "aibvv@deepseek-v4.1-flash", job
+        assert job["model"] == "provider-a@deepseek-v4.1-flash", job
         assert job["proc"].poll() is None, job
 
         deadline = _time.time() + 15
@@ -6504,8 +6605,8 @@ def test_resolve_gate_fail_auto_retry():
         (repo / "ops" / "central.config.json").write_text(_json.dumps({
             "build": {"cmd": "", "cwd": "."}, "verify": [],
             "auto_exec": {"enabled": True, "max_workers": 2,
-                          "fast_model": "aibvv@deepseek-v4.1-flash",
-                          "slow_model": "ok8888@deepseek-v4.1-flash"}}), encoding="utf-8")
+                          "fast_model": "provider-a@deepseek-v4.1-flash",
+                          "slow_model": "provider-b@deepseek-v4.1-flash"}}), encoding="utf-8")
         (home / "control.json").write_text(_json.dumps({
             "auto_exec": True, "paused": False}), encoding="utf-8")
         run(["git", "init", "-q", "-b", "main", str(repo)])
@@ -6614,8 +6715,8 @@ def test_resolve_gate_fail_not_retried_same_cycle():
         (repo / "ops" / "central.config.json").write_text(_json.dumps({
             "build": {"cmd": "", "cwd": "."}, "verify": [],
             "auto_exec": {"enabled": True, "max_workers": 2,
-                          "fast_model": "aibvv@deepseek-v4.1-flash",
-                          "slow_model": "ok8888@deepseek-v4.1-flash"}}), encoding="utf-8")
+                          "fast_model": "provider-a@deepseek-v4.1-flash",
+                          "slow_model": "provider-b@deepseek-v4.1-flash"}}), encoding="utf-8")
         (home / "control.json").write_text(_json.dumps({
             "auto_exec": True, "paused": False}), encoding="utf-8")
         run(["git", "init", "-q", "-b", "main", str(repo)])
@@ -8537,8 +8638,8 @@ def test_budget_gate():
         c.commit()
         c.close()
 
-        proxy = home / ".codex-proxy" / "stats.db"
-        proxy.parent.mkdir(parents=True)
+        proxy = home / ".codex" / "stats.db"
+        proxy.parent.mkdir(parents=True, exist_ok=True)
         p = sqlite3.connect(proxy)
         p.execute("create table requests (id integer primary key, ts integer, provider text, "
                   "model text, input_tokens integer, output_tokens integer, "
@@ -9420,6 +9521,7 @@ if __name__ == "__main__":
     test_project_auto_exec_default_is_off()
     test_installer()
     test_installer_requires_clean_source()
+    test_installer_seeds_blank_project_history()
     test_installer_shell_portability()
     test_installer_first_install_daemon_is_explicit()
     test_daemon_project_binding()

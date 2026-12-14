@@ -38,7 +38,7 @@ def _resolve_ops() -> Path:
     """Locate the runtime ops/ that is ACTUALLY INSTALLED right now.
 
     Why this is not a constant any more (2026-10-27 事故):
-      这里原本硬编码 /Users/danta/plugins/codex-autopilot/ops，那是插件装好时
+      这里原本硬编码某个用户目录下的 codex-autopilot/ops，那是插件装好时
       留下的一份 ops/ 副本，它在 2026-10-21 就冻结了。install.sh 每次发版只会写
       releases/<version>/ops/，从不更新那份副本。结果：修好的 workspace_guard
       发布了 44 个版本，这个每小时跑的回收器一直在跑 10-21 的旧代码，回收判据

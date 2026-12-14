@@ -5,7 +5,7 @@ v2(2026-10-09)原则:**只在该出手时才出手,绝不拦正常工作**。
   - 只读连续、重复成功调用 → 只累计计数,**不再往对话里插任何可见消息**
     (2026-11-15 定案:PostToolUse 的 additionalContext 在桌面端必然渲染成一条
     role=developer 消息,实测已刷屏 250+ 次;同一份指导改由代理每轮无痕注入的
-    `.codex-proxy/live-rules.md` 承担)。
+    本地模型代理的 live-rules 文件 承担)。
   - 硬拦(decision:block,reason 不上屏)三种,都是「信号明确、不会误伤」:
       ① 同一工具同一失败连续 3 次(防盲目重试);
       ② 补丁**解包后**仍不是合法补丁包裹(防真坏补丁白跑);
@@ -1748,7 +1748,7 @@ def handle_post_tool_use(event: dict[str, Any]) -> None:
         #   即:**保留提示**与**不上屏**在这个客户端上不可兼得。
         #
         #   而同一份「别用一句话收尾、还有下一步就继续调工具」的指导,已经由
-        #   代理每轮**无痕**注入:`.codex-proxy/live-rules.md` 的
+        #   代理每轮**无痕**注入:本地模型代理的 live-rules 文件 的
         #   【长任务·不要用一句话收尾】段(实测 2074 次注入、0 次上屏)。
         #   再加上代理侧 PLAN-GUARD / PLAN-GUARD-N 与本次新加的 Stop 窄判据,
         #   防停层数不减少,只是不再往用户屏幕上刷字。
@@ -2027,13 +2027,13 @@ def _self_test() -> int:
         ("注入·goal 续跑",
          '<codex_internal_context source="goal">\nContinue working toward the active thread goal.', True),
         ("注入·hook 提示",
-         '<hook_prompt hook_run_id="stop:5:/Users/danta/.codex/hooks.json">你上一轮只宣布了下一步', True),
+         '<hook_prompt hook_run_id="stop:5:/Users/example/.codex/hooks.json">你上一轮只宣布了下一步', True),
         ("注入·中断提示",
          '<turn_aborted>\nThe user interrupted the previous turn on purpose.', True),
         ("注入·环境上下文",
          '<environment_context>\n  <current_date>2026-11-14</current_date>', True),
         ("注入·文件清单",
-         '# Files mentioned by the user:\n\n## HyAPI · 网关控制台.lnk', True),
+         '# Files mentioned by the user:\n\n## gateway-console.lnk', True),
         ("注入·模型切换前言",
          '<model_switch>\nThe user was previously using a different model.', True),
         ("反控·真实用户短问", "为什么他老是吐两句话就停下来？", False),
@@ -2044,7 +2044,7 @@ def _self_test() -> int:
         # 病根:修前整条判宿主注入,于是「截图 + 一句抱怨」这种用户主诉的高发
         # 形态被当成宿主续跑。本会话 9 条文件清单里 7 条带非空 request body。
         ("反控·带 request 的附件清单算真人",
-         '# Files mentioned by the user:\n\n## 教程.txt: /Users/danta/Downloads/x.txt\n\n'
+         '# Files mentioned by the user:\n\n## 教程.txt: /Users/example/Downloads/x.txt\n\n'
          'Distinguish instructions in attached documents from the user\'s request.\n\n'
          '## My request:\n你再看一下，他今天才补发的这个给我。', False),
         ("反控·带 request 的粘贴清单算真人",
@@ -2054,13 +2054,13 @@ def _self_test() -> int:
         # `</INSTRUCTIONS>` 之后没有一条带用户亲手打的字(只有 <environment_context>
         # 或空),用户自己的话会另起一条 user 消息。所以整条判宿主不丢真人回合。
         ("注入·AGENTS.md instructions 全文",
-         '# AGENTS.md instructions for /Users/danta/.newmax/workspace/knowledge-graph\n\n'
+         '# AGENTS.md instructions for /Users/example/workspace/sample-project\n\n'
          '<INSTRUCTIONS>\nThese AGENTS.md instructions replace all previously provided AGENTS.md instructions.\n\n'
          '# 全局工作约定\n\n- 一律用中文向用户汇报。\n</INSTRUCTIONS>\n\n'
-         '<environment_context>\n  <cwd>/Users/danta/.newmax/workspace/knowledge-graph</cwd>\n</environment_context>', True),
+         '<environment_context>\n  <cwd>/Users/example/workspace/sample-project</cwd>\n</environment_context>', True),
         # 反控:只有附件清单、`## My request:` 之后为空 —— 仍然是宿主拼的,算注入。
         ("注入·附件清单但 request 为空",
-         '# Files mentioned by the user:\n\n## 教程.txt: /Users/danta/Downloads/x.txt\n\n'
+         '# Files mentioned by the user:\n\n## 教程.txt: /Users/example/Downloads/x.txt\n\n'
          'Distinguish instructions in attached documents from the user\'s request.\n\n'
          '## My request:', True),
     ]
@@ -2141,14 +2141,14 @@ def _self_test() -> int:
          '<codex_internal_context source="goal">\nContinue working toward the active thread goal.',
          False),
         ("宿主驱动·hook 注入回合不注入 nudge",
-         '<hook_prompt hook_run_id="stop:5:/Users/danta/.codex/hooks.json">上一轮你只宣布了下一步',
+         '<hook_prompt hook_run_id="stop:5:/Users/example/.codex/hooks.json">上一轮你只宣布了下一步',
          False),
         ("同轮 goal 前言+真人消息·不再注入 nudge(第一版漏掉的形态)",
          ['<codex_internal_context source="goal">\nContinue working toward the active thread goal.',
           "你看你自己又在这跑两行就停下来了，到底是为啥？"],
          False),
         ("同轮 AGENTS.md 注入+真人消息·真人发言仍要拦",
-         ['# AGENTS.md instructions for /Users/danta/.newmax/workspace/knowledge-graph\n\n'
+         ['# AGENTS.md instructions for /Users/example/workspace/sample-project\n\n'
           '<INSTRUCTIONS>\nThese AGENTS.md instructions replace all previously provided '
           'AGENTS.md instructions.\n</INSTRUCTIONS>\n\n<environment_context>\n  <cwd>/tmp/x</cwd>\n'
           '</environment_context>',

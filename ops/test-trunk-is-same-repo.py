@@ -6,7 +6,7 @@
 
   仓库里 `ops/central.config.json` 的 `trunk_dir` 被写死成
 
-      /Users/danta/Documents/Codex/codex-autopilot-native-autopilot-trunk
+      /workspace/codex-autopilot-native-autopilot-trunk
 
   那是**另一个 clone** 的主干（`git remote` 相同，但 `git common dir` 不同）。
   于是默认的 `kgctl land` 会跑到别人的检出里做 `checkout main` / `merge` /

@@ -226,8 +226,8 @@ def _guard_healthy() -> tuple[bool, str]:
 def _resolve_codex_cli() -> tuple[str | None, str]:
     """挑一个**配置正确且受防护保护**的 codex 入口来建新线程。
 
-    司令台窗口必须走本地代理（`~/.codex/config.toml` 里 model_provider=custom →
-    127.0.0.1:15721）。所以：
+    司令台窗口必须走本地代理（`~/.codex/config.toml` 里的自定义 provider）。
+    所以：
 
       · `codex-off`  **不能用**：它把 CODEX_HOME 指到 ~/.codex-official，
         那里没有代理配置，会退回 ChatGPT 官方订阅——配置不一样，不是同一个窗口。

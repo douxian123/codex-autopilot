@@ -258,8 +258,6 @@ def evaluate_human_acceptance(contract, acceptance_path):
 EXPERIENCE_PATH_MARKERS = (
     "plugin/ui/",
     "docs/experience/experience-contract.json",
-    "docs/experience/GENERAL_EXPERIENCE_CONSTITUTION.md",
-    "docs/experience/AUTOPILOT_UI_IMPLEMENTATION.md",
     "frontend/",
     "web/",
     "panel.html",

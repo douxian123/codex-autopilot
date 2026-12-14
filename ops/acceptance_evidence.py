@@ -42,7 +42,6 @@ _GENERATED_PATHS = (
     ":(exclude)ops/truth/**",
     ":(exclude)docs/PROJECT_STATUS.md",
     ":(exclude)docs/PRODUCT_MAINLINE.md",
-    ":(exclude)docs/FULL_PRD_CLOSURE_AUDIT.md",
     ":(exclude)docs/experience/experience-evidence.json",
     ":(exclude)docs/experience/experience-screenshots/**",
 )

@@ -103,7 +103,7 @@ def _normalize_recorded_path(raw) -> str:
 
     Codex transcripts record the desktop session cwd as a `file://` URL, not as
     a bare path: measured 2026-11-11, 9 of 30 live-session records were in that
-    form (`file:///Users/danta/.newmax/workspace/knowledge-graph`). A bare
+    form (`file:///workspace/project`). A bare
     string comparison against the tree path therefore matched none of them, so
     roughly a third of the session evidence arrived pre-blinded and those trees
     still read as abandoned. Percent-escapes are decoded for the same reason:

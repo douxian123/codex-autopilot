@@ -50,7 +50,7 @@ HOME = Path.home()
 CODEX_HOME = HOME / ".codex"
 AUTOMATIONS = CODEX_HOME / "automations"
 CODEX_DB = CODEX_HOME / "state_5.sqlite"
-PROXY_DB = HOME / ".codex-proxy" / "stats.db"
+PROXY_DB = CODEX_HOME / "proxy-stats.db"
 
 RUNTIME = Path(os.environ.get("KG_DAEMON_HOME",
                               str(HOME / ".codex-autopilot"))).expanduser()

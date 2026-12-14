@@ -68,8 +68,13 @@ def add_worktree(repo, path, branch):
 
 def main():
     wg = load("wg_stripped", "workspace_guard.py")
-    kg = load("kg_stripped", "kgctl.py")
     base = Path(tempfile.mkdtemp(prefix="reap-stripped-"))
+    os.environ["KG_REPO"] = str(base)
+    (base / "ops" / "tasks").mkdir(parents=True)
+    (base / "ops" / "truth").mkdir(parents=True)
+    (base / "ops" / "tasks" / "inbox.jsonl").write_text("", encoding="utf-8")
+    (base / "ops" / "truth" / "ledger.jsonl").write_text("", encoding="utf-8")
+    kg = load("kg_stripped", "kgctl.py")
     try:
         repo = make_repo(base)
         kg.REPO = repo

@@ -2,25 +2,25 @@
 
 ## Source of truth
 
-Status: Active. Date: 2026-11-23.
+本文约束 Codex 插件、MCP UI resource 和菜单栏 Companion 的产品呈现。
 
-Surfaces: Codex 插件面板（`plugin/ui/panel.html`）、MCP UI resource、Companion 状态锚点。
+当前 `plugin/ui/panel.html` 是 **interim renderer / reference implementation**，用于验证数据契约和工程接线，不是最终视觉稿。最终视觉还未定稿；当前实现消费 `@openai/apps-sdk-ui` 语义 token，但尚未复用其 React 组件层，不能称为 componentized。
 
-Evidence reviewed: `docs/PANEL_INTERACTION_DESIGN.md`、`plugin/ui/panel.html`、插件元数据、已发布 `0.6.0-preview.121` 面板、`@openai/apps-sdk-ui` 调研结论（`0.2.2`，MIT）、`docs/OPENSOURCE_RESEARCH.md`、用户关于原生风格与注意力秩序的历史规范。当前 `panel.html` 仍是 interim renderer / reference implementation，不是最终像素稿；真实 Codex 宿主截图验收尚未完成。
+面板的具体信息架构和交互见 [PANEL_INTERACTION_DESIGN.md](docs/PANEL_INTERACTION_DESIGN.md)，稳定数据语义见 [panel-renderer-contract.json](docs/experience/panel-renderer-contract.json)。
 
 ## Brand
 
-Codex Autopilot 是一个安静的项目交付控制面。公开名称固定为 `Codex Autopilot`；“自动挡”仅是内部称呼，不进入用户可见界面。气质是克制、可信、工具性：不喧哗、不拟人化、不用营销语言。
+Codex Autopilot 是一个安静的项目交付控制面。公开名称固定为 `Codex Autopilot`。气质是克制、可信、工具性：不喧哗、不拟人化、不用营销语言。
 
 Trust signals: 原生容器质感、可追溯证据、明确的人工决策边界、缺失数据如实说“取不到”。
 
-Avoid: 深色大底、渐变徽章、装饰线堆叠、彩色胶囊阵列、内部 ID / PID / 路径 / 原始命令、无人解释的口号（如“万法归一”“兜底入口”“后台常驻”）。
+避免深色大底、渐变徽章、装饰线堆叠、彩色胶囊阵列，以及把内部 ID、PID、路径和原始命令直接放进首屏。
 
 ## Product goals
 
 - 用户不看日志就能知道：需要自己决定什么、系统正在做什么、真正闭环了什么。
 - 多项目并行时，信息按项目归属隔离；项目内信息只出现在项目卡内，全局信息放在项目卡外。
-- 所有职责都有可见入口，但管家是内部实现，不作为用户导航结构。
+- 系统职责不作为用户导航结构；用户只看到与当前目标有关的状态、动作和结果。
 - 项目目标、模型路由、归档、验收证据在需要时可查，不抢首屏注意力。
 
 Non-goals: 另起独立工作台、复制 Codex 私有源码、把内部工程读数搬上首屏、用视觉装饰替代信息层级。
@@ -49,7 +49,7 @@ Attention order: 需要你的决定 > 当前状态与当前目标 > 真实闭环
 - 装饰线只在区分真实层级时使用；能用留白、字重、底色分区表达时，不新增边框。
 - 首屏只保留一个最终视觉层。旧实验样式必须删除，不能靠层叠覆盖“碰巧看起来正确”；后续样式改动继续按单一 owner 维护。
 - 第一问只承载真实人工动作：人工验收、明确拍板/产品方向/删数据/发布、全局待路由归属确认、无法自动解决且需要人处理的阻塞。普通卡点、冲突计数和守护等待留在工程详情，不点亮第一问。
-- 管家状态压缩成一排颜色点；颜色只承担快速扫视。点击某个点后，详情直接从当前状态结论开始，不重复显示内部角色名称；最近完成默认显示三条，更早记录收进可展开的历史区。
+- 运行状态压缩成一排颜色点，颜色只承担快速扫视。点击后先给当前结论，再给可展开的细节和历史。
 - 按钮最多两个主操作；未知状态用中性色和“取不到”，不用绿色伪装正常。
 - 用户可见文案必须是人话；内部术语、命令、ID、路径只进 `title` 或折叠证据。
 
@@ -69,7 +69,7 @@ Imagery/iconography: 使用熟悉的线性图标，避免手绘 SVG 装饰；图
 
 ## Components
 
-现有面板组件：header、active project surface、other project card、alert、switch row、details fold、list、badge、progress、toast。新实现优先复用 `@openai/apps-sdk-ui` 的 `Button`、`Badge`、`Alert`、`Avatar`、`Input`、`Textarea`、`Select`、`Switch`、`Slider`、`Tooltip`、`Popover`、`Menu`、`Markdown`、`CodeBlock`、`Icon`，不另造平行设计系统。
+现有面板组件包括 header、当前项目卡、其他项目卡、alert、switch row、details fold、list、badge、progress 和 toast。新实现优先复用 `@openai/apps-sdk-ui` 的 `Button`、`Badge`、`Alert`、`Avatar`、`Input`、`Textarea`、`Select`、`Switch`、`Slider`、`Tooltip`、`Popover`、`Menu`、`Markdown`、`CodeBlock`、`Icon`，不另造平行设计系统。
 
 Token ownership: 颜色与圆角由宿主 CSS 变量拥有；组件局部尺寸由组件自身拥有；产品语义（状态、阶段、路由等级）由面板数据契约拥有。
 
@@ -95,14 +95,14 @@ Disabled/off: 用中性灰，不用警告色；关闭状态明确说明 Codex �
 
 ## Content voice
 
-中文、短句、结论先行。用户可见文案使用业务语言；不出现“万法归一”“兜底入口”“后台常驻”“有东西需要我吗？”等内部或不明含义表达。状态动词统一为“需要你的决定 / 正在推进 / 已闭环 / 取不到”。项目标题与线程标题遵循既有 `[AP][project][lane]` 契约，但只作为追溯元数据显示。
+中文、短句、结论先行。用户可见文案使用业务语言。状态动词统一为“需要你的决定 / 正在推进 / 已完成 / 取不到”。项目与线程标题只作为追溯元数据，不抢首屏注意力。
 
 ## Implementation constraints
 
-当前实现是单文件 HTML + MCP JSON-RPC，已消费 `@openai/apps-sdk-ui` 语义 token，但尚未复用其 React 组件层，因此不能宣称 `componentized`。若迁移到 React，锁定 React 18/19，并按官方顺序引入 Tailwind 与 `@openai/apps-sdk-ui/css`。不得把当前 DOM 或 CSS 固化为“原生 Codex 组件”。每次 UI 改动必须同步更新 `ops/panel_logic_check.py` 与 `ops/panel_render_check.py`；真实 Codex 宿主截图验收完成前，`final_visual_approved` 保持 `false`。
+当前实现是单文件 HTML + MCP JSON-RPC。若迁移到 React，锁定 React 18/19，并按官方顺序引入 Tailwind 与 `@openai/apps-sdk-ui/css`。不得把当前 DOM 或 CSS 固化为最终 Codex 组件。每次 UI 改动必须更新 `ops/panel_logic_check.py` 与 `ops/panel_render_check.py`；真实 Codex 宿主截图验收完成前，`final_visual_approved` 保持 `false`。
 
 ## Open questions
 
-- [ ] 真实 Codex 桌面端截图对比尚未完成；owner: 当前产品负责人；impact: 不能宣称最终视觉验收通过。
-- [ ] `panel.html` 是否迁移到 `@openai/apps-sdk-ui` React 组件层；owner: 当前实现负责人；impact: 影响组件复用深度与包体积。
-- [ ] 插件市场描述是否全部改为英文品牌语气；owner: 当前产品负责人；impact: 影响公开商店首屏认知。
+- [ ] 真实 Codex 桌面端截图对比尚未完成，因此不能宣称最终视觉验收通过。
+- [ ] `panel.html` 是否迁移到 `@openai/apps-sdk-ui` React 组件层，影响组件复用深度与包体积。
+- [ ] 插件市场描述的语言和语气仍需要在公开商店场景中复核。

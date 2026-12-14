@@ -68,7 +68,7 @@ EXCLUDE_DIRS = [
 # 跑」毫无用处，却是包体的大头。
 #
 # 顺带修掉一个假警报：这些 exec 日志含 NUL 字节（二进制日志），remap 会按设计
-# 跳过它们，于是落地后 grep 还能扫到 7 个文件残留 /Users/danta。不传它们，
+# 跳过它们，于是落地后 grep 还能扫到旧用户目录残留。不传它们，
 # 既省 200M+，也让「remap 后零残留」这条判据真的成立。
 EXCLUDE_RELPATHS = [
     ".codex-autopilot/exec",
@@ -385,7 +385,7 @@ HOME_RE = re.compile(r"/Users/[A-Za-z0-9._-]+")
 # 落地后要扫的范围 = pack 实际会传的那些条目（SPEC 里 core+runtime），再加上用户
 # 可能手工搬过来的 launchd plist。
 #
-# 为什么必须全扫，而不是列几个 glob：实测这台机上写死 /Users/danta 的分布是
+# 为什么必须全扫，而不是列几个 glob：实测本机写死旧用户目录的分布是
 #   .codex/config.toml                1 个文件（20+ 处：CODEX_HOME / notify /
 #                                     writable_roots / 各 mcp server / projects.*）
 #   .codex-autopilot                334 个文件

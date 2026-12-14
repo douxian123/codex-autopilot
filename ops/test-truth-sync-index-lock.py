@@ -4,7 +4,7 @@
 
 为什么有这条（2026-11-17 实测，守护重启后第一拍就撞上）：
 
-  共享检出 `/Users/danta/.newmax/workspace/knowledge-graph/.git/index.lock`
+  共享检出 `/workspace/project/.git/index.lock`
   是一次被中断的 git 在 22:25:34 留下的 **0 字节**文件，`lsof` 查无持有者。
   此后每一拍 tick 的 `[7/8] commit + push truth state` 里
 

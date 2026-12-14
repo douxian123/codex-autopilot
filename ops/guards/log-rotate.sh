@@ -14,8 +14,8 @@
 # 注意:用截断(: >)而不是 mv —— mv 后正在写的老句柄会继续写旧 inode,
 #       磁盘不会释放(实测白干一次)。截断让句柄指向同一个 inode,立即回收。
 set -u
-LOG="$HOME/.codex-proxy/proxy.log"
-ARCHIVE="$HOME/.codex-proxy/log-archive"
+LOG=${CODEX_PROXY_LOG:-"$HOME/.codex/proxy.log"}
+ARCHIVE=${CODEX_PROXY_LOG_ARCHIVE:-"$HOME/.codex/log-archive"}
 MAX_BYTES=${MAX_BYTES:-33554432}
 KEEP=${KEEP:-5}
 

@@ -198,9 +198,15 @@ def main():
             "routing_review_assign", {"project": "beta", "confirm": True})
         check("MCP 指派缺指纹时拒绝", rejected_code == 2
               and rejected.get("code") == "ROUTING_REVIEW_FIELDS_REQUIRED", rejected)
+        bound_repo = os.environ.get("KG_REPO")
+        os.environ["KG_REPO"] = str(alpha)
         preview_mcp, preview_mcp_code = central.call_tool(
             "routing_review_assign", {"fingerprint": pr.routing_fingerprint(rows[3]),
                                       "project": "beta", "confirm": False})
+        if bound_repo is None:
+            os.environ.pop("KG_REPO", None)
+        else:
+            os.environ["KG_REPO"] = bound_repo
         check("MCP 预演不写盘", preview_mcp_code == 0
               and preview_mcp.get("written") is False
               and routing.read_text(encoding="utf-8") == original, preview_mcp)
