@@ -1,9 +1,9 @@
 # 项目宪法（自动投影，勿手改）
 
-> 生成时间 2026-12-14 16:20:08　·　由 `python3 ops/truthctl.py constitution` 从约束/候选/判断台账投影
+> 生成时间 2026-12-14 16:32:17　·　由 `python3 ops/truthctl.py constitution` 从约束/候选/判断台账投影
 > 只有人确认过的约束才生效；候选与驳回项保留原话供追溯，不自动参与执行。
 
-生效 5 · 待确认 13 · 已确认待落账 0 · 已驳回 0 · 判断逻辑 32
+生效 6 · 待确认 13 · 已确认待落账 0 · 已驳回 0 · 判断逻辑 32
 
 ## 一、生效约束
 
@@ -14,6 +14,7 @@
 - **C-0007** [决策/knowledge-graph · 来源 user/无机器门禁] 凡用户问“是否全都改好了/符合预期/闭环生效”，不能把单条已合并修复或全部自动门禁通过说成全产品闭环；必须分别报告本次问题闭环与全产品闭环，并如实列出 T23/T28/T30/T37/T38、A-0008 公开付费 Beta 等外部阻塞。公开付费 Beta 必须维持 fail-closed，不能为绿灯放宽门禁。
 - **C-0008** [决策/frontend/public/browser-extension/*、frontend/src/App.tsx、frontend/src/components/MaterialReadingPanel.tsx、frontend/src/components/EvidenceColumn.tsx、frontend/src/components/SourcePanel.tsx · 来源 user/无机器门禁] 原生信源里的划线/右键信源必须直接进入提问生长入口并自动提交，马上长出图谱；侧边栏是主场。
 - **C-0011** [决策/client/index.html、package.json、wrangler.toml、README.md · 来源 user/无机器门禁] 网站的名字不要拿我的名字去写，就保持原来的叫 Portfolio 就好了。
+- **C-0012** [返修/client/src/pages/Home.tsx、client/index.html · 来源 user/人验收] ThoughtLoom绝对不是本机安装啊，它是可访问的公网链接啊。
 
 ## 二、待确认候选（用户说过，但尚未生效）
 
@@ -124,6 +125,7 @@
 - `C-0007` 凡用户问“是否全都改好了/符合预期/闭环生效”，不能把单条已合并修复或全部自动门禁通过说成全产品闭环；必须分别报告本次问题闭环与全产品闭环，并如实列出 T23/T28/T30/T37/T38、A-0008 公开付费 Beta 等外部阻塞。公开付费 Beta 必须维持 fail-closed，不能为绿灯放宽门禁。 —— 未接机器门禁，靠人验收或纯记录
 - `C-0008` 原生信源里的划线/右键信源必须直接进入提问生长入口并自动提交，马上长出图谱；侧边栏是主场。 —— 未接机器门禁，靠人验收或纯记录
 - `C-0011` 网站的名字不要拿我的名字去写，就保持原来的叫 Portfolio 就好了。 —— 未接机器门禁，靠人验收或纯记录
+- `C-0012` ThoughtLoom绝对不是本机安装啊，它是可访问的公网链接啊。 —— 未接机器门禁，靠人验收或纯记录
 - `CC-0001` 自动挡在需要用户决策、人工验收或注意时，必须主动出现明确提示；同时回到产品路线，列出总体预期、剩余工作、卡点、未推进原因和下一步，不要只展示静态状态。 —— 高优先候选仍待人确认，尚未生效
 - `CC-0002` 为什么这么慢？现场要对齐 29 号前的工程闭环、19 层进度百分比、下一步与卡点；主线当前 Release Gates 的口径分叉要修，36 题严格质量 RED 和 50 题真人盲评不能靠放宽门禁解决。 —— 高优先候选仍待人确认，尚未生效
 - `CC-0003` openclaw 小生主动消息爱说空话：已修根因并验证。①7 个定时脚本（agent-{morning-brief,autodraw,evening-review,goodnight,midnight-goodnight,1am-check,2am-sleep}.sh）的 --message 是硬编码模板，20:00 那条「今天推进了什么/学到了什么/明天最重要的一件事」逐字来自脚本，不是模型自由发挥。已改为统一引用 ~/.openclaw/proactive-voice.md（新写的说话规则：必须先读上下文落到具体锚点，无锚点输出 HEARTBEAT_OK）。②小生的实际工作区是 workspace-main，但 MEMORY.md/HEARTBEAT.md/CURRENT_FOCUS.md/PRODUCTS.md 历史上只写在 workspace，他根本读不到自己的记忆，USER.md 也只有 1.2KB 空模板（真实档案 4.3KB 在 workspace）。已用真实文件同步（软链会让 read 工具报 path must be a regular file），并加 bin/sync-agent-workspace.sh 双向同步、7 个脚本每次先调用。③workspace/MEMORY.md 涨到 93925 行/96KB 其中 93822 行是纯空行，来源是 bin/xiaosheng_continuity_scheduler.py 的 sync_context_to_workspace() 里 after_section.rsplit('---',1)[1] 把空行反复接回，已修（strip + \n{3,} 折叠，跑 3 次幂等）并清理文件到 103 行/7KB。④workspace-main/AGENTS.md 原为 OpenClaw 英文默认模板，与 workspace/AGENTS.md 的小生人设冲突，已合并，并把「不输出 HEARTBEAT_OK」改成正确语义。验证：喂真实素材后运行，他输出「生长那条流程，阶段事件只能由后端 progress 帧推上来…谓语读不出来也是同一个根源…应该先把数据补对」，有具体判断无寒暄；无素材时正确输出 HEARTBEAT_OK。注意：workspace 仓库有 139 项他人未提交改动，未在其中提交。 —— 高优先候选仍待人确认，尚未生效
