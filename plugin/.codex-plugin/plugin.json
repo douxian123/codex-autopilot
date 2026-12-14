@@ -11,12 +11,11 @@
   "license": "MIT",
   "keywords": [
     "codex",
-    "orchestration",
-    "autopilot",
+    "codex-plugin",
+    "task-automation",
+    "agent-orchestration",
+    "autonomous-workflow",
     "verification",
-    "project-truth",
-    "central-command",
-    "control-plane",
     "workflow"
   ],
   "mcpServers": "./.mcp.json",
