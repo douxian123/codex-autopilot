@@ -1,15 +1,15 @@
 # Codex Autopilot · 插件
 
-这是「一个复杂项目，只留一个总输入框」的产品化外壳。它把零散、即时、难以归类的
-需求（视觉、体验、bug、架构、门禁红灯、多分支要不要合、下一步做什么）收进唯一入口，
-由控制面统一归类、路由、追踪，并给出当前最该动的工作。
+Codex Autopilot 让普通人不必先学会管理 AI，也能把真实工作托付出去自主闭环。
+目标、问题、视觉反馈、bug 和判断继续从 Codex 原来的输入框进入，系统负责记住工作要求，
+在独立工作区推进实现、验证结果并合入，再把真实状态和仍待决定的事写回项目。
 
 产品定位、PM 管家持续质量职责、执行标准和验收标准以仓库的
 [`docs/PRODUCT_CONTRACT.md`](../docs/PRODUCT_CONTRACT.md) 为准。PM 管家不是一次性拆单器：
 它要在研究、方案、施工、验收和复盘之间持续检查当前实现是否仍然是基于用户目标和证据的
 最佳路径；发现路线偏离时先重新规划，不让任务数量代替产品质量。
 
-它**不是**新的 Codex，也**不改** Codex 二进制；它是装在 Codex 原生入口上的控制面。
+它**不是**新的 Codex，也**不改** Codex 二进制；它是装在 Codex 原生入口上的工作运行框架。
 完整说明见仓库根目录的 [`README.md`](../README.md)。
 
 ## 这个插件的入口在哪里
@@ -19,10 +19,10 @@
 | ChatGPT 桌面版 / Codex | 打开 **Plugins** 标签，在 **Personal** 里找到「Codex 自动挡」，安装 |
 | Codex CLI | 输入 `/plugins`，装上后**新开一个会话** |
 | 任意对话内 | 直接说需求（skill 的 description 命中即触发），或输入 `$central-command` |
-| 需要工具时 | 插件暴露 MCP 工具：`intake_request`（一句话走完整条链，首选）/ `sync_control_plane` / `next_actions` / `project_status` / `route_inbox` / `convergence_plan` / `generate_context` / `dashboard` / `capture_request` / `suggest_branch` |
+| 需要工具时 | 插件暴露入口、项目状态、面板、验收和工作收口等 MCP 工具；完整接口见 [`docs/PRODUCT_CONTRACT.md`](../docs/PRODUCT_CONTRACT.md) |
 
-装好之后，**那个普通的 Codex 输入框就是总输入框**：你不需要先想“这该发哪个对话、
-开哪个分支、派给哪个角色”。把感受原样说出来，控制面负责把它变成有序工作。
+装好之后，**那个普通的 Codex 输入框就是工作入口**：你不需要先想“这该发哪个对话、
+开哪个分支、派给哪个角色”。把目标、问题或判断原样说出来，系统负责接住后面的工作。
 
 ## 组成
 

@@ -1,7 +1,7 @@
 {
   "name": "codex-autopilot",
   "version": "0.6.0-preview.152",
-  "description": "给 Codex 装一个总输入框：零散需求统一收口、归类、实现、验证、合并；面板分清机器验收和人工验收。",
+  "description": "让普通人不必先学会管理 AI，也能把真实工作托付出去自主闭环。一个入口承接需求，系统记住目标、约束和验收，在隔离工作区执行、验证并合入。",
   "author": {
     "name": "douxian",
     "url": "https://github.com/douxian123"
@@ -23,8 +23,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Codex Autopilot",
-    "shortDescription": "A calm control plane for project delivery in Codex",
-    "longDescription": "一个安静的项目交付控制面：在 Codex 面板里只呈现需要你决定的事、系统当前在做什么、真正闭环了什么。你继续使用原来的 Codex 输入框；项目目标、模型路由、归档和证据在需要时可展开查看。改产品方向、删数据、发布仍会等你拍板。",
+    "shortDescription": "把真实工作托付出去自主闭环，人只为该自己承担的后果回来。",
+    "longDescription": "在 Codex 原来的输入框里表达目标、问题和判断。系统记住要求与验收标准，在独立工作区推进实现、验证结果并合入，再把真实状态和仍待决定的事写回项目。产品方向、删除数据、发布和必须由人判断的验收仍会等你决定。",
     "developerName": "douxian",
     "brandColor": "#10A37F",
     "category": "Productivity",
