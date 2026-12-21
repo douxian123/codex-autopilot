@@ -122,7 +122,8 @@ Codex 原生输入框就是入口。截图、文件、菜单栏和系统服务�
 
 ## 安装与体验
 
-要求：macOS，本机已安装 Codex。默认安装只装插件主链，不接管 launchd、hooks、密钥或 provider。
+要求：macOS，本机已安装 Codex，且目标项目是一个 git 仓库（自动挡需要分支与 worktree 才能落盘）。
+默认安装只装插件主链，不接管 launchd、hooks、密钥或 provider。
 
 ```bash
 git clone --branch v0.6.0-preview.152 --depth 1 \

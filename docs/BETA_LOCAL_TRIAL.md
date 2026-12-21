@@ -10,7 +10,7 @@
 
 - macOS
 - 已经安装并登录 Codex
-- 一个准备让 Codex Autopilot 工作的本机项目目录
+- 一个准备让 Codex Autopilot 工作的本机项目目录，且它必须是一个 git 仓库（`install.sh` 会检查 `--state-root 必须是 git 仓库`）
 
 ```bash
 git clone --branch v0.6.0-preview.152 --depth 1 \

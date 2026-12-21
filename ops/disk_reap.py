@@ -213,7 +213,17 @@ def _zstd_path() -> str | None:
     found = shutil.which("zstd")
     if found:
         return found
-    for cand in ("/opt/homebrew/bin/zstd", "/usr/local/bin/zstd", "/usr/bin/zstd"):
+    # 候选路径要覆盖常见安装前缀，不能只有 /opt/homebrew：
+    # 2026-12-21 用户实测 zstd 装在 ~/.homebrew/bin/zstd，
+    # 只认三处固定前缀会让「精简 PATH 仍能定位 zstd」的门禁在别的机器上直接红。
+    cands = [
+        "/opt/homebrew/bin/zstd",
+        str(Path.home() / ".homebrew" / "bin" / "zstd"),
+        str(Path.home() / ".linuxbrew" / "bin" / "zstd"),
+        "/usr/local/bin/zstd",
+        "/usr/bin/zstd",
+    ]
+    for cand in cands:
         if os.path.isfile(cand) and os.access(cand, os.X_OK):
             return cand
     return None
