@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0-preview.152 (2026-12-21)
+
+公开面清理版：把不该出现在公开源码仓库的内部台账挡住。
+
+- 移除公开 `main` 上的 `docs/COCKPIT_BRIEF.md`、`docs/PROJECT_CONSTITUTION.md`
+  （含个人路径与内部约束台账投影）。
+- `.gitignore` 补上这几份内部心跳/约束台账，从根上阻断 `tick` 的
+  `chore(truth)` 再次把它们同步回 `main`（之前几次只删文件不进 ignore，被同步回来）。
+- 公开安装入口统一到本清理版 `v0.6.0-preview.152`。
+
 ## 0.6.0-preview.151 (2026-12-14)
 
 公开文档与安装材料整理版。

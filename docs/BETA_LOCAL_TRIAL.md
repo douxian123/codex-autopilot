@@ -1,12 +1,10 @@
 # 本机安装与试用
 
-公开 beta：`0.6.0-preview.151`
+公开 beta：`0.6.0-preview.152`
 
 可以从 GitHub 的
-[`v0.6.0-preview.151`](https://github.com/douxian123/codex-autopilot/releases/tag/v0.6.0-preview.151)
+[`v0.6.0-preview.152`](https://github.com/douxian123/codex-autopilot/releases/tag/v0.6.0-preview.152)
 获取源码。安装器会把插件装进独立的版本目录，不覆盖旧版本。
-
-仓库源码候选为 `0.6.0-preview.152`，尚未打公开 tag；公开安装入口仍为 `.151`。
 
 ## 安装要求
 
@@ -15,7 +13,7 @@
 - 一个准备让 Codex Autopilot 工作的本机项目目录
 
 ```bash
-git clone --branch v0.6.0-preview.151 --depth 1 \
+git clone --branch v0.6.0-preview.152 --depth 1 \
   https://github.com/douxian123/codex-autopilot.git
 cd codex-autopilot
 ./install.sh --refresh-plugin /absolute/path/to/your-project

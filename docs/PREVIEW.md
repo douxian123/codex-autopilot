@@ -1,6 +1,6 @@
 # 预览说明
 
-公开预览版本：`0.6.0-preview.151`
+公开预览版本：`0.6.0-preview.152`
 
 形态：Codex 插件，加上可选的 macOS 菜单栏 Companion。Companion 是一个状态入口，
 不是第二套任务系统。

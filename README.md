@@ -118,14 +118,14 @@ Codex 原生输入框就是入口。截图、文件、菜单栏和系统服务�
 并提供原生面板查看进度及待人工决定的事项。目前为内部可用、本机安装预览；
 熟悉 Codex 的用户可以试用，但尚不能稳定地将一项真实需求自主推进到最终交付。
 
-[获取本机预览版 v0.6.0-preview.151](https://github.com/douxian123/codex-autopilot/releases/tag/v0.6.0-preview.151)
+[获取本机预览版 v0.6.0-preview.152](https://github.com/douxian123/codex-autopilot/releases/tag/v0.6.0-preview.152)
 
 ## 安装与体验
 
 要求：macOS，本机已安装 Codex。默认安装只装插件主链，不接管 launchd、hooks、密钥或 provider。
 
 ```bash
-git clone --branch v0.6.0-preview.151 --depth 1 \
+git clone --branch v0.6.0-preview.152 --depth 1 \
   https://github.com/douxian123/codex-autopilot.git
 cd codex-autopilot
 ./install.sh --refresh-plugin /absolute/path/to/your-project
