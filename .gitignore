@@ -20,6 +20,12 @@ ops/tasks/*
 ops/truth/*
 docs/PRODUCT_MAINLINE.md
 docs/PROJECT_STATUS.md
+# 内部心跳/约束台账：只属本机账本，不进公开源码仓库
+# （在 TRUTH_PATHS 里，未忽略就会被 tick 的 chore(truth) 同步回 main）
+docs/COCKPIT_BRIEF.md
+docs/PROJECT_CONSTITUTION.md
+docs/AGENT_SYNC.md
+docs/OCT29_PROGRESS_RADAR.generated.md
 
 # Companion 构建产物（可随时重建：companion/build.sh）
 companion/.build/
